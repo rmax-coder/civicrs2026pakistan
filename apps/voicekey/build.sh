@@ -2,8 +2,8 @@
 # Builds and signs the voice-key app. usage: build.sh <out-dir>
 set -e
 D=$(cd "$(dirname "$0")" && pwd); OUT=$1
-SDK=/opt/homebrew/share/android-commandlinetools; BT=$SDK/build-tools/34.0.0; AJ=$SDK/platforms/android-34/android.jar
-export JAVA_HOME=/opt/homebrew/opt/openjdk@21; export PATH=$JAVA_HOME/bin:$PATH
+SDK=${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}; BT=$SDK/build-tools/34.0.0; AJ=$SDK/platforms/android-34/android.jar
+[ -d /opt/homebrew/opt/openjdk@21 ] && export JAVA_HOME=/opt/homebrew/opt/openjdk@21 && export PATH=$JAVA_HOME/bin:$PATH
 rm -rf "$OUT"; mkdir -p "$OUT/classes" "$OUT/dex"
 "$BT/aapt2" compile --dir "$D/res" -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$AJ" --manifest "$D/AndroidManifest.xml" "$OUT/res.zip"
