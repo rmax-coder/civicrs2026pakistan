@@ -222,7 +222,12 @@ public class KeyService extends Service implements ServiceConnection {
         Log.e(TAG, "carplay watchdog armed (" + why + ")");
     }
 
+    /** Off for firmware without the CarPlay service (e.g. V1.28 / Android 11): there the port never switches,
+     *  so every iPhone plug-in would look "stuck" and the watchdog would restart the unit for nothing. */
+    static final boolean CARPLAY_WATCHDOG = false;
+
     void watchStep() {
+        if (!CARPLAY_WATCHDOG) return;
         if (!stuck()) { if (watchStep > 0) diag("recovered at step " + watchStep); return; }
         watchStep++;
         diag("stuck, step " + watchStep);
@@ -249,6 +254,7 @@ public class KeyService extends Service implements ServiceConnection {
         Log.e(TAG, "triple press; " + UsbMode.state(this));
         diag("triple press");
         if (UsbMode.switched()) { toast("CarPlay link is up. Opening CarPlay."); onDoublePress(); }
+        else if (!CARPLAY_WATCHDOG) toast("CarPlay is not available on this firmware. Press 4 times to restart.");
         else if (UsbMode.iphoneInHostMode(this)) restartUnit("triple press: carplay stuck");
         else toast("No iPhone detected. Unplug and replug the cable. Press 4 times to restart anyway.");
     }
