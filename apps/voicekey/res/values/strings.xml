@@ -1,2 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="acc_desc">Selects the front camera in the car camera app after the voice key opens it.</string></resources>
+<resources><string name="acc_desc">Selects the front camera in the car camera app after the voice key opens it.</string><string name="keepalive_desc">Plain black. Exists so the head unit\'s quick boot keeps the steering-wheel buttons alive; you do not need to choose it.</string></resources>
