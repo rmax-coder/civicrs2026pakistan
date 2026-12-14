@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.bilal.voicekey" android:versionCode="12" android:versionName="2.1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.bilal.voicekey" android:versionCode="13" android:versionName="2.2">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -8,6 +8,16 @@
     <application android:label="Voice Key" android:icon="@android:drawable/ic_btn_speak_now" android:allowBackup="false">
         <activity android:name=".Start" android:theme="@android:style/Theme.NoDisplay" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+        </activity>
+        <!-- invisible Home: the system starts the default Home at boot even for a force-stopped app -->
+        <activity android:name=".Home" android:theme="@android:style/Theme.NoDisplay" android:exported="true"
+            android:excludeFromRecents="true" android:noHistory="true" android:launchMode="singleTask"
+            android:taskAffinity="dev.bilal.voicekey.home" android:label="Voice Key (starts the steering-wheel buttons)">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
         </activity>
         <service android:name=".KeyService" android:exported="false"/>
         <service android:name=".FrontTap" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
