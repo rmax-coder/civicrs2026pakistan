@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.bilal.voicekey" android:versionCode="14" android:versionName="2.3">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.bilal.voicekey" android:versionCode="13" android:versionName="2.2">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
@@ -19,12 +19,6 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
-        <!-- quick-boot keep-alive: QuickBootManager spares every package that offers a live wallpaper -->
-        <service android:name=".KeepAlive" android:exported="true" android:label="Voice Key keep-alive"
-            android:permission="android.permission.BIND_WALLPAPER">
-            <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/></intent-filter>
-            <meta-data android:name="android.service.wallpaper" android:resource="@xml/keepalive_wallpaper"/>
-        </service>
         <service android:name=".KeyService" android:exported="false"/>
         <service android:name=".FrontTap" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
