@@ -318,6 +318,17 @@ public class KeyService extends Service implements ServiceConnection {
         } catch (Exception e) { Log.e(TAG, "camera start failed", e); }
     }
 
+    /** Four presses: the camera app on its default view, the reverse camera (FrontTap stays disarmed). */
+    void onBackCamera() {
+        Log.e(TAG, "four presses -> back camera");
+        FrontTap.armedUntil = 0;
+        try {
+            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                .setComponent(new ComponentName("com.bw.adas", "com.bw.adas.reverse.CameraActivity"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception e) { Log.e(TAG, "camera start failed", e); }
+    }
+
     @Override public int onStartCommand(Intent i, int f, int id) {
         // debug: am broadcast -n dev.bilal.voicekey/.UsbMode --ei reboot 0|1
         if (i != null && i.hasExtra("reboot")) { rebootType = i.getIntExtra("reboot", REBOOT_OS) == 1 ? 1 : 0; restartUnit("debug type " + rebootType); rebootType = REBOOT_OS; }
@@ -346,7 +357,7 @@ public class KeyService extends Service implements ServiceConnection {
     /** Counts presses; fires once no further press arrives within the gap. */
     static class Fire implements Runnable {
         final KeyService s; Fire(KeyService s) { this.s = s; }
-        public void run() { int n = s.presses; s.presses = 0; if (n >= 4) s.restartUnit("four presses"); else if (n == 3) s.onTriplePress(); else if (n == 2) s.onVoiceKey(); else s.toggleScreen(); }
+        public void run() { int n = s.presses; s.presses = 0; if (n >= 4) s.onBackCamera(); else if (n == 3) s.onTriplePress(); else if (n == 2) s.onVoiceKey(); else s.toggleScreen(); }
     }
     /** Fires while the key is still held down. */
     static class Hold implements Runnable {
