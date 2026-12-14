@@ -24,6 +24,7 @@ import android.view.KeyEvent;
 public class KeyService extends Service implements ServiceConnection {
     static final String TAG = "VoiceKey";
     static final int KEYCODE_CAR_VR = 1050;
+    static final int KEYCODE_CAR_MODE = 1043;   // steering-wheel Source button
     static final int PRIORITY_HIGH = 3;
     static final String ICAR = "bw.car.ICar", IINPUT = "bw.car.input.ICarInput", ILISTENER = "bw.car.input.ICarInputListener";
 
@@ -92,11 +93,11 @@ public class KeyService extends Service implements ServiceConnection {
             d = Parcel.obtain(); r = Parcel.obtain();
             d.writeInterfaceToken(IINPUT);
             d.writeStrongBinder(listener);
-            d.writeIntArray(new int[]{KEYCODE_CAR_VR});
-            d.writeIntArray(new int[]{PRIORITY_HIGH});
+            d.writeIntArray(new int[]{KEYCODE_CAR_VR, KEYCODE_CAR_MODE});
+            d.writeIntArray(new int[]{PRIORITY_HIGH, PRIORITY_HIGH});
             input.transact(2, d, r, 0); r.readException();         // ICarInput.registerInputListener
             d.recycle(); r.recycle();
-            Log.e(TAG, "registered for voice key");
+            Log.e(TAG, "registered for voice key and source key");
         } catch (Exception e) { Log.e(TAG, "register failed", e); }
     }
 
@@ -348,6 +349,8 @@ public class KeyService extends Service implements ServiceConnection {
                 Log.e(TAG, "key " + ev);
                 if (ev != null && ev.getKeyCode() == KEYCODE_CAR_VR) {
                     if (ev.getAction() == KeyEvent.ACTION_DOWN) s.down(); else if (ev.getAction() == KeyEvent.ACTION_UP) s.up();
+                } else if (ev != null && ev.getKeyCode() == KEYCODE_CAR_MODE && ev.getAction() == KeyEvent.ACTION_UP) {
+                    s.h.post(new OpenApp(s, "com.google.android.apps.youtube.music"));
                 }
                 return true;
             }
@@ -363,6 +366,18 @@ public class KeyService extends Service implements ServiceConnection {
     static class Hold implements Runnable {
         final KeyService s; Hold(KeyService s) { this.s = s; }
         public void run() { if (s.isDown) s.onLongPress(); }
+    }
+    /** Source button: open an app by package name (its launcher activity). */
+    static class OpenApp implements Runnable {
+        final KeyService s; final String pkg; OpenApp(KeyService s, String pkg) { this.s = s; this.pkg = pkg; }
+        public void run() {
+            Log.e(TAG, "source -> " + pkg);
+            try {
+                Intent i = s.getPackageManager().getLaunchIntentForPackage(pkg);
+                if (i == null) { s.toast("App not installed: " + pkg); return; }
+                s.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception e) { Log.e(TAG, "open " + pkg + " failed", e); }
+        }
     }
     static class WakeCarPlay implements Runnable {
         final KeyService s; WakeCarPlay(KeyService s) { this.s = s; }
