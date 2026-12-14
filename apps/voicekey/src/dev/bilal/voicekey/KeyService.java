@@ -360,7 +360,7 @@ public class KeyService extends Service implements ServiceConnection {
     /** Counts presses; fires once no further press arrives within the gap. */
     static class Fire implements Runnable {
         final KeyService s; Fire(KeyService s) { this.s = s; }
-        public void run() { int n = s.presses; s.presses = 0; if (n >= 4) s.onBackCamera(); else if (n == 3) s.onTriplePress(); else if (n == 2) s.onVoiceKey(); else s.toggleScreen(); }
+        public void run() { int n = s.presses; s.presses = 0; if (n >= 4) s.onBackCamera(); else if (n == 3) new OpenApp(s, "com.google.android.apps.maps").run(); else if (n == 2) s.onVoiceKey(); else s.toggleScreen(); }
     }
     /** Fires while the key is still held down. */
     static class Hold implements Runnable {
@@ -371,7 +371,7 @@ public class KeyService extends Service implements ServiceConnection {
     static class OpenApp implements Runnable {
         final KeyService s; final String pkg; OpenApp(KeyService s, String pkg) { this.s = s; this.pkg = pkg; }
         public void run() {
-            Log.e(TAG, "source -> " + pkg);
+            Log.e(TAG, "open -> " + pkg);
             try {
                 Intent i = s.getPackageManager().getLaunchIntentForPackage(pkg);
                 if (i == null) { s.toast("App not installed: " + pkg); return; }
