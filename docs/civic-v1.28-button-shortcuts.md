@@ -7,7 +7,7 @@ Build `VoiceKey.apk` from `apps/voicekey` (`apps/voicekey/build.sh <out-dir>`), 
 
 ## For Claude: what this is
 
-`VoiceKey.apk` (package `dev.bilal.voicekey`, version 2.2) is an ordinary Android app, no root, that
+`VoiceKey.apk` (package `dev.bilal.voicekey`, version 2.4) is an ordinary Android app, no root, that
 registers with the head unit's own car service (`com.bw.car`) for two steering-wheel keys and maps them:
 
 | Button | Action |
@@ -115,6 +115,28 @@ keep Voice Key as the Home app and store the launcher's package in the app's pre
 `Home.PREFERRED` and rebuild. Do not let the owner pick the other launcher as Home, or the buttons stop
 after a cold start.
 
+### 4b. Stop quick boot from killing the app (needed on these units)
+Switching the car off does not restart these units: they sleep, and at switch-off
+`com.autochips.quickbootmanager` (QuickBootService, on `autochips.intent.action.QB_POWEROFF`) kills every
+app that is not in `/vendor/etc/qb_list.xml`. A live-wallpaper "keep-alive" does **not** help: its
+wallpaper filter only spares apps while the wallpaper picker is on screen (tested). What works:
+```bash
+adb shell pm disable-user --user 0 com.autochips.quickbootmanager
+adb reboot          # QuickBootManager is a persistent system process; the disable takes effect after a full restart
+```
+After the restart its process still starts (it is persistent), but QuickBootService does not, so nothing
+listens for `QB_POWEROFF` and nothing is killed. Check:
+```bash
+adb shell dumpsys activity services com.autochips.quickbootmanager   # must print "(nothing)"
+```
+Wireless debugging switches off at the restart: ask the owner to turn it on again and send the new port.
+
+**Battery check (mandatory):** ask the owner to switch the car off and watch their phone's hotspot. The
+unit must drop off within about 2 minutes, which shows it still goes to sleep. If it stays connected,
+re-enable QuickBootManager (`pm enable com.autochips.quickbootmanager`, then restart) and tell the owner
+that pressing Home once after starting the car brings the buttons back. Tested on the V1.28 unit: it
+sleeps normally with QuickBootManager disabled. Side effect: other apps also stay open through switch-off.
+
 ### 5. Test
 ```bash
 adb shell am force-stop dev.bilal.voicekey && adb shell input keyevent KEYCODE_HOME && sleep 5 && adb logcat -d -s VoiceKey | tail
@@ -122,7 +144,8 @@ adb shell am force-stop dev.bilal.voicekey && adb shell input keyevent KEYCODE_H
 Expect `registered for voice key and source key` and `front-tap ready`. Then have the owner press each
 button and read the log: `screen -> off`, `front camera is showing`, `open -> com.google.android.apps.maps`,
 `four presses -> back camera`, `long press -> home`, `open -> com.google.android.apps.youtube.music`.
-Finally ask them to switch the car off for a while, start it, and press the voice button once.
+Finally ask them to switch the car off for at least 5 minutes, start it, and press the voice button
+once **without** pressing Home first.
 
 ### 6. Finish
 Tell the owner to switch **Wireless debugging** off (or Developer options off entirely). The buttons do
@@ -130,6 +153,7 @@ not need it.
 
 ## Undo
 ```bash
+adb shell pm enable com.autochips.quickbootmanager   # then restart the unit
 adb shell cmd package set-home-activity com.android.launcher3/.Launcher
 adb uninstall dev.bilal.voicekey
 adb shell settings delete secure enabled_accessibility_services   # only if it lists nothing else they use
