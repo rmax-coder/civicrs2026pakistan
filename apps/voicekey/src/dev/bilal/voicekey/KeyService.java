@@ -110,8 +110,57 @@ public class KeyService extends Service implements ServiceConnection {
     private Hold hold;
     volatile boolean held, isDown;
 
+    // ---- Screen on/off through ICarSetting (numbers read from this firmware's bw.car client library) ----
+    static final int TRANSACTION_SET_SCREEN_ON = 14;   // ICarSetting.setScreenOn(boolean)
+    static final int TRANSACTION_IS_SCREEN_ON = 43;    // ICarSetting.isScreenOn()
+    /** Screen state read at key-down: the firmware wakes the screen on any key a few ms later. */
+    volatile boolean screenWasOn = true;
+
+    IBinder carSetting() throws android.os.RemoteException {
+        IBinder car = carBinder;
+        if (car == null) return null;
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            d.writeInterfaceToken(ICAR); d.writeString("car_setting");
+            car.transact(2, d, r, 0); r.readException();
+            return r.readStrongBinder();
+        } finally { d.recycle(); r.recycle(); }
+    }
+
+    boolean isScreenOn() {
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            IBinder s = carSetting();
+            if (s == null) return true;
+            d.writeInterfaceToken(ISETTING);
+            s.transact(TRANSACTION_IS_SCREEN_ON, d, r, 0); r.readException();
+            return r.readInt() != 0;
+        } catch (Exception e) { Log.e(TAG, "isScreenOn failed", e); return true; }
+        finally { d.recycle(); r.recycle(); }
+    }
+
+    void setScreenOn(boolean on) {
+        Parcel d = Parcel.obtain(), r = Parcel.obtain();
+        try {
+            IBinder s = carSetting();
+            if (s == null) { Log.e(TAG, "no car_setting service"); return; }
+            d.writeInterfaceToken(ISETTING);
+            d.writeInt(on ? 1 : 0);
+            s.transact(TRANSACTION_SET_SCREEN_ON, d, r, 0); r.readException();
+            Log.e(TAG, "screen -> " + (on ? "on" : "off"));
+        } catch (Exception e) { Log.e(TAG, "setScreenOn failed", e); }
+        finally { d.recycle(); r.recycle(); }
+    }
+
+    /** Single press: screen off if it was on when the key went down, otherwise back on. */
+    void toggleScreen() {
+        FrontTap.armedUntil = 0;
+        setScreenOn(!screenWasOn);
+    }
+
     void down() {
         if (isDown) return;                      // ignore key repeats
+        screenWasOn = isScreenOn();
         isDown = true; held = false;
         if (hold == null) hold = new Hold(this);
         h.removeCallbacks(hold);
@@ -297,7 +346,7 @@ public class KeyService extends Service implements ServiceConnection {
     /** Counts presses; fires once no further press arrives within the gap. */
     static class Fire implements Runnable {
         final KeyService s; Fire(KeyService s) { this.s = s; }
-        public void run() { int n = s.presses; s.presses = 0; if (n >= 4) s.restartUnit("four presses"); else if (n == 3) s.onTriplePress(); else if (n == 2) s.onDoublePress(); else s.onVoiceKey(); }
+        public void run() { int n = s.presses; s.presses = 0; if (n >= 4) s.restartUnit("four presses"); else if (n == 3) s.onTriplePress(); else if (n == 2) s.onVoiceKey(); else s.toggleScreen(); }
     }
     /** Fires while the key is still held down. */
     static class Hold implements Runnable {
