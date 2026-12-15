@@ -24,7 +24,7 @@ import java.io.File;
 final class Dua {
     private Dua() { }
 
-    static final long MIN_SLEEP_MS = 60_000, MIN_GAP_MS = 10 * 60_000, START_DELAY_MS = 4000;
+    static final long MIN_SLEEP_MS = 60_000, MIN_GAP_MS = 10 * 60_000, START_DELAY_MS = 1000;
     private static long offElapsed = -1, offUptime = -1, lastPlayed = -1;
     private static boolean bootChecked;
     private static MediaPlayer player;
