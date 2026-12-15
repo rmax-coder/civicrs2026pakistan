@@ -21,7 +21,7 @@ import java.util.Calendar;
 import java.util.List;
 
 /**
- * The dock along the driver's side: clock and signal at the top, the Home, Work, YouTube and Netflix
+ * The dock along the driver's side: clock and signal at the top, the Home, Work, Claude, YouTube and Netflix
  * shortcuts (and recent apps, if switched on), and the button that switches between the Dashboard
  * and the app pages.
  */
@@ -33,7 +33,7 @@ final class Sidebar extends View implements Apps.Listener {
     private final TextPaint net = Ui.text(Ui.bold, 12, Ui.WHITE);
     /** One button in the dock. */
     static final class Item {
-        static final int HOME = 0, WORK = 1, APP = 2;
+        static final int HOME = 0, WORK = 1, APP = 2, CLAUDE = 3;
         final int kind;
         final String label, pkg;
         Apps.Entry entry;   // the installed app, if any
@@ -95,6 +95,7 @@ final class Sidebar extends View implements Apps.Listener {
     private void rebuildItems(int n) {
         shown.clear();
         Item[] fixed = {new Item(Item.HOME, "Home", null), new Item(Item.WORK, "Work", null),
+            new Item(Item.CLAUDE, "Claude", null),
             new Item(Item.APP, "YouTube", Cfg.YOUTUBE), new Item(Item.APP, "Netflix", Cfg.NETFLIX)};
         for (Item it : fixed) {
             if (shown.size() >= n) break;
@@ -121,6 +122,7 @@ final class Sidebar extends View implements Apps.Listener {
         android.graphics.Path g;
         if (it.kind == Item.HOME) { c1 = 0xFF5AB0FF; c2 = 0xFF0A63D6; g = Glyph.HOUSE; fg = Ui.WHITE; }
         else if (it.kind == Item.WORK) { c1 = 0xFFFFB648; c2 = 0xFFE07400; g = Glyph.BRIEFCASE; fg = Ui.WHITE; }
+        else if (it.kind == Item.CLAUDE) { c1 = 0xFFE38A63; c2 = 0xFFB85432; g = Glyph.SPARK; fg = Ui.WHITE; }
         else if (Cfg.YOUTUBE.equals(it.pkg)) { c1 = 0xFFFF4D4D; c2 = 0xFFD10000; g = Glyph.PLAY; fg = Ui.WHITE; }
         else { c1 = 0xFF2A2A2E; c2 = 0xFF0A0A0B; g = Glyph.PLAY; fg = 0xFFE50914; }
         b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
@@ -291,6 +293,7 @@ final class Sidebar extends View implements Apps.Listener {
                     Item it = shown.get(p);
                     if (it.kind == Item.HOME) l.navigate(Cfg.homeDest(getContext()), "Home");
                     else if (it.kind == Item.WORK) l.navigate(Cfg.workDest(getContext()), "Work");
+                    else if (it.kind == Item.CLAUDE) l.askClaude();
                     else if (it.entry != null) l.launch(it.entry, this, slots.get(p));
                     else l.openOrInstall(it.pkg, it.label);
                 }

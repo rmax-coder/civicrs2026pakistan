@@ -138,6 +138,26 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         // Home pressed (or the steering-wheel long press): back to the Dashboard.
         if (root.sheet.showing()) root.sheet.hide();
         root.pager.goTo(0, resumed);
+        // Home twice in a row: ask Claude. Works with any Home key, the steering wheel's included,
+        // without touching the app that owns the wheel buttons.
+        if (i != null && i.hasCategory(Intent.CATEGORY_HOME)) {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (lastHomeAt != 0 && now - lastHomeAt < DOUBLE_HOME_MS) { lastHomeAt = 0; askClaude(); }
+            else lastHomeAt = now;
+        }
+    }
+
+    static final long DOUBLE_HOME_MS = 1200;
+    private long lastHomeAt;
+
+    /** Starts listening right away, as if "Hey Claude" had been said. */
+    void askClaude() {
+        String key = Cfg.claudeKey(this);
+        if (key == null || key.isEmpty()) { toast("Add your Claude API key first"); openSettings(); return; }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            toast("Allow the microphone for Claude"); openSettings(); return;
+        }
+        VoiceService.test(this);
     }
 
     @Override public void onBackPressed() {

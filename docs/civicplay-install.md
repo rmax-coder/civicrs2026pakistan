@@ -39,6 +39,10 @@ search the web (weather, news, cricket scores, prices, opening hours), start Goo
 ("mujhe ghar le chalo" goes to the Home saved in your Google Maps; Work too), and open YouTube,
 Netflix, YouTube Music or Maps. A pill at the top of the screen shows what it heard and its answer.
 
+Instead of saying "Hey Claude" you can **press Home twice** (the steering-wheel Home press too) or tap
+the orange **Claude** button in the dock: it beeps and listens straight away. This only watches the
+Home presses CivicPlay already receives; Voice Key and the wheel buttons are unchanged.
+
 - **Set up once:** CivicPlay settings (long-press the clock) > Hey Claude > **API key**: create a key
   at console.anthropic.com > API keys and type it on the unit. Allow the microphone, and allow
   "Answers on screen, open apps" (Android's "display over other apps"). `lock-in.sh` grants both.

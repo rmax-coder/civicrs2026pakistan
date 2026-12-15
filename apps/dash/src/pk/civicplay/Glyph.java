@@ -13,7 +13,7 @@ final class Glyph {
         GRID = new Path(), DASH = new Path(), LOCATION = new Path(), ARROW = new Path(), GEAR = new Path(),
         NOTE = new Path(), PLUS = new Path(), MINUS = new Path(), NEEDLE_N = new Path(), NEEDLE_S = new Path(),
         CHEVRON = new Path(), CHECK = new Path(), CROSS = new Path(), MAP = new Path(), SPEEDO = new Path(),
-        HOUSE = new Path(), BRIEFCASE = new Path();
+        HOUSE = new Path(), BRIEFCASE = new Path(), SPARK = new Path();
 
     static {
         tri(PLAY, 7.5f, 4.8f, 19.6f, 12f, 7.5f, 19.2f);
@@ -62,6 +62,15 @@ final class Glyph {
         // Speedometer.
         SPEEDO.addArc(new RectF(2.5f, 4f, 21.5f, 23f), 150, 240);
         SPEEDO.moveTo(12f, 13.5f); SPEEDO.lineTo(17f, 8.5f);
+        // Spark: six rounded rays, for Claude.
+        android.graphics.Matrix m = new android.graphics.Matrix();
+        for (int k = 0; k < 6; k++) {
+            Path ray = new Path();
+            ray.addRoundRect(new RectF(10.6f, 2f, 13.4f, 22f), 1.4f, 1.4f, Path.Direction.CW);
+            m.setRotate(k * 30f + (k % 2) * 30f, 12f, 12f);
+            ray.transform(m);
+            SPARK.addPath(ray);
+        }
     }
 
     private static void tri(Path p, float x1, float y1, float x2, float y2, float x3, float y3) {
