@@ -67,6 +67,36 @@ On a Mac, if `adb connect` says "No route to host" although the unit answers `pi
 adb server from the terminal you are using (`adb kill-server && adb start-server`): a server started
 earlier by another app may lack macOS Local Network permission.
 
+### Lock it in for good
+
+Run once with the car on (and again after any firmware update or reset; it is safe to repeat):
+
+```bash
+apps/dash/lock-in.sh <ip:port> CivicPlay.apk
+```
+
+It makes CivicPlay both the Home app and the holder of Android's Home role, grants location and
+notification access, exempts CivicPlay from Android 11's removal of permissions from apps it thinks
+are unused, puts it on the battery whitelist, disables the old CivicDash launcher if present (undo:
+`adb shell pm enable dev.civicdash`), checks that QuickBootManager is still disabled and that Voice
+Key's button service runs, and keeps a spare copy of the APK on the unit in `/sdcard/CivicPlay/`.
+It ends with an OK / FAIL list.
+
+What survives what:
+
+| Event | CivicPlay as Home |
+|---|---|
+| Car off and on (the unit sleeps; QuickBootManager disabled) | Stays: nothing is closed |
+| Full restart or battery disconnect | Stays: Android starts the Home app at boot, and CivicPlay then starts Voice Key |
+| Installing another launcher | Stays: the Home role is not handed over without asking you |
+| CivicPlay update signed with the same key | Stays, with its settings and saved map |
+| CivicPlay update signed with another key | Refused by Android: keep the signing key (below) |
+| Factory reset or firmware update | Wiped: reinstall from the APK and run `lock-in.sh` again |
+
+**Keep the signing key.** Android installs an update over the current app only if it is signed with
+the same key. Keep the keystore that signed your copy outside git, and build updates with
+`KS=<that keystore> apps/dash/build.sh <out-dir>`.
+
 ## First start
 
 Open **CivicPlay** from the app drawer. It walks you through three things:
