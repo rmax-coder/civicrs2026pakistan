@@ -27,7 +27,7 @@ final class Claude {
     }
 
     static String URL_MESSAGES = "https://api.anthropic.com/v1/messages";   // not final: tests point it at a local server
-    static final String MODEL = "claude-opus-5-5";
+    static final String MODEL = "claude-haiku-5-5";   // the cheapest model, at low effort
     static final long FORGET_AFTER_MS = 5 * 60 * 1000;
 
     private final String key;
@@ -94,7 +94,6 @@ final class Claude {
                 .put("model", MODEL)
                 .put("max_tokens", 4096)
                 .put("output_config", new JSONObject().put("effort", "low"))   // quick spoken answers
-                .put("fallbacks", "default")                                   // a policy decline is retried on another model
                 .put("system", system(devanagari))
                 .put("tools", tools(location))
                 .put("messages", history);
@@ -150,7 +149,6 @@ final class Claude {
             c.setRequestProperty("content-type", "application/json");
             c.setRequestProperty("x-api-key", key);
             c.setRequestProperty("anthropic-version", "2026-10-21");
-            c.setRequestProperty("anthropic-beta", "server-side-fallback-2026-07-01");
             OutputStream o = c.getOutputStream();
             o.write(body.toString().getBytes(StandardCharsets.UTF_8));
             o.close();

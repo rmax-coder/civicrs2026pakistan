@@ -257,7 +257,7 @@ public class SettingsActivity extends Activity {
         });
         note("Say \"Hey Claude\", wait for the beep, then speak in Urdu. Claude can answer questions, search the web, start "
             + "navigation (\"ghar le chalo\") and open YouTube or Netflix. Uses your Anthropic API key: each question costs "
-            + "about one to three US cents, billed to your Anthropic account. Listening pauses during phone calls.");
+            + "well under one US cent (about one cent with a web search), billed to your Anthropic account. Listening pauses during phone calls.");
 
         header("Safar ki dua");
         final java.io.File dua = Dua.file(this);
