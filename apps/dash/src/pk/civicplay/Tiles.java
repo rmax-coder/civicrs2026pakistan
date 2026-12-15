@@ -26,7 +26,8 @@ import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Map tiles: memory cache, disk cache (so roads you drive often work offline) and two downloaders
- * that fetch the tiles nearest the car first.
+ * that fetch the tiles nearest the car first. Where the offline map ({@link VectorMap}) covers a
+ * tile, it is drawn from that instead and nothing is downloaded.
  *
  * Tiles come from the OpenStreetMap tile server, which needs no account. Its usage policy asks for
  * an identifying User-Agent, the attribution on the map, local caching, at most two connections and
@@ -48,6 +49,7 @@ final class Tiles {
     }
 
     final File dir;
+    private final Context ctx;
     private final LruCache<Long, Bitmap> mem;
     private final ConcurrentHashMap<Long, Long> wanted = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, Boolean> pending = new ConcurrentHashMap<>();
@@ -60,8 +62,10 @@ final class Tiles {
     private int written;
 
     private Tiles(Context c) {
+        ctx = c;
         dir = new File(c.getCacheDir(), "tiles");
-        int maxBytes = (int) Math.min(56L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 4);
+        // Tiles live in graphics memory (see Ui.gpu), so this budget is not taken from the app's heap.
+        int maxBytes = (int) Math.min(96L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 3);
         mem = new LruCache<Long, Bitmap>(maxBytes) {
             @Override protected int sizeOf(Long k, Bitmap b) { return b.getWidth() * b.getHeight() * 4; }
         };
@@ -155,6 +159,11 @@ final class Tiles {
             try {
                 Long w = wanted.get(k);
                 if (w == null || SystemClock.uptimeMillis() - w > 4000) return; // scrolled away
+                // The offline map first; the online map only where it has nothing.
+                if (VectorMap.ready(ctx) && VectorMap.covers(z, x, y)) {
+                    Bitmap v = VectorMap.render(style, z, x, y);
+                    if (v != null) { bmp = Ui.gpu(v); return; }
+                }
                 File f = file(z, x, y);
                 byte[] data = null;
                 boolean stale = false;

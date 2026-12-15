@@ -75,6 +75,7 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
     private int chipSats = -1;
     private String chipSatsText;
     private static final String ATTRIBUTION = "© OpenStreetMap contributors";
+    private String attribution() { return VectorMap.active() ? VectorMap.ATTRIBUTION : ATTRIBUTION; }
 
     MapView(Context c) {
         super(c);
@@ -354,7 +355,8 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
 
         // Attribution (required by the map data licence).
         attrText.setColor(light ? 0x99000000 : 0x8CFFFFFF);
-        c.drawText(ATTRIBUTION, w - attrText.measureText(ATTRIBUTION) - 12 * s, h - 9 * s, attrText);
+        String attr = attribution();
+        c.drawText(attr, w - attrText.measureText(attr) - 12 * s, h - 9 * s, attrText);
 
         c.drawRoundRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, radius, radius, edge);
     }
