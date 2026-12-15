@@ -98,7 +98,14 @@ final class Claude {
                 .put("system", system(devanagari))
                 .put("tools", tools(location))
                 .put("messages", history);
-            JSONObject res = post(body);
+            JSONObject res;
+            try { res = post(body); }
+            catch (ApiError e) {
+                if (e.code != 400 || location == null || !String.valueOf(e.getMessage()).contains("web_search")) throw e;
+                location = null;   // the search tool refused the place: ask again without it
+                body.put("tools", tools(null));
+                res = post(body);
+            }
             JSONArray content = res.optJSONArray("content");
             if (content == null) content = new JSONArray();
             // Keep Claude's turn exactly as returned (thinking blocks included): the history stays append-only.

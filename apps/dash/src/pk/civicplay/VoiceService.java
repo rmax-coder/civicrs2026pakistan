@@ -272,10 +272,11 @@ public class VoiceService extends Service {
                 String reply;
                 try { reply = claude.ask(question, context, where, dev); }
                 catch (Claude.ApiError e) {
-                    Log.w(TAG, "api " + e.code + ": " + e.getMessage());
+                    Log.e(TAG, "api " + e.code + ": " + e.getMessage());   // Log.e: this unit hides warnings
+                    claude.forget();   // never let one bad turn spoil the next questions
                     reply = e.code == 401 ? "API key is not valid. Please check it in CivicPlay settings." : "معاف کیجیے، ابھی جواب نہیں مل سکا۔";
                 } catch (Throwable t) {
-                    Log.w(TAG, "ask: " + t);
+                    Log.e(TAG, "ask: " + t);
                     reply = "انٹرنیٹ نہیں مل رہا۔";   // "internet not available"
                 }
                 final String say = reply;
@@ -332,7 +333,8 @@ public class VoiceService extends Service {
 
     private JSONObject place() {
         try {
-            JSONObject o = new JSONObject().put("type", "approximate").put("country", "PK").put("timezone", "Asia/Karachi");
+            // No "country": web search refuses PK ("Country code PK is not supported"), which failed every question.
+            JSONObject o = new JSONObject().put("type", "approximate").put("timezone", "Asia/Karachi");
             Location l = lastLocation();
             if (l != null && android.location.Geocoder.isPresent()) {
                 List<android.location.Address> a = new android.location.Geocoder(this, Locale.ENGLISH).getFromLocation(l.getLatitude(), l.getLongitude(), 1);
