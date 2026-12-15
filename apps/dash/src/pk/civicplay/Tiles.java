@@ -63,7 +63,7 @@ final class Tiles {
         dir = new File(c.getCacheDir(), "tiles");
         int maxBytes = (int) Math.min(56L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 4);
         mem = new LruCache<Long, Bitmap>(maxBytes) {
-            @Override protected int sizeOf(Long k, Bitmap b) { return b.getByteCount(); }
+            @Override protected int sizeOf(Long k, Bitmap b) { return b.getWidth() * b.getHeight() * 4; }
         };
         pool = new ThreadPoolExecutor(2, 2, 30, TimeUnit.SECONDS, new PriorityBlockingQueue<Runnable>());
         pool.allowCoreThreadTimeOut(true);
@@ -101,6 +101,26 @@ final class Tiles {
     /** True if this tile's last download failed (it is retried a few seconds later). */
     boolean failed(int style, int z, int x, int y) {
         return failedAt.containsKey(key(style, z, x, y));
+    }
+
+    // ---- Fade-in -----------------------------------------------------------------------------------
+    // Tiles that just arrived fade in over what was there (the coarser tile, or the background) rather
+    // than popping in. A small ring of recent arrivals, so a lookup allocates nothing. Main thread only.
+
+    static final int FADE_MS = 240;
+    private final long[] bornKey = new long[64], bornAt = new long[64];
+    private int bornNext;
+
+    /** How far a tile has faded in, 0 to 1; 1 for any tile that did not arrive just now. */
+    float fade(int style, int z, int x, int y) {
+        long k = key(style, z, x, y);
+        for (int i = 0; i < bornKey.length; i++) {
+            if (bornAt[i] == 0 || bornKey[i] != k) continue;
+            long age = SystemClock.uptimeMillis() - bornAt[i];
+            if (age >= FADE_MS) { bornAt[i] = 0; return 1f; }
+            return Math.max(0f, age / (float) FADE_MS);
+        }
+        return 1f;
     }
 
     /** The tile only if already in memory. */
@@ -160,6 +180,7 @@ final class Tiles {
                     else {
                         if (style == DARK) bmp = night(bmp);
                         bmp.setHasMipMap(true);   // clean when drawn smaller than its size
+                        bmp = Ui.gpu(bmp);        // straight to graphics memory, here on the worker thread
                     }
                 }
             } catch (Throwable t) {
@@ -248,7 +269,8 @@ final class Tiles {
         pending.remove(k);
         if (b != null) {
             mem.put(k, b);
-            b.prepareToDraw();   // upload to the GPU now, on the render thread, not in the frame that first shows it
+            bornKey[bornNext] = k; bornAt[bornNext] = SystemClock.uptimeMillis(); bornNext = (bornNext + 1) % bornKey.length;
+            b.prepareToDraw();   // software fallback only: upload now, not in the frame that first shows it
             failedAt.remove(k);
             everLoaded = true;
             for (int i = listeners.size() - 1; i >= 0; i--) listeners.get(i).onTileLoaded();

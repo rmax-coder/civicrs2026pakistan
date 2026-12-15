@@ -252,6 +252,7 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         c.translate(px, py);
         c.rotate(-bearing);
         c.scale(f, f);
+        boolean fading = false;
         for (int ty = ty0; ty <= ty1; ty++) {
             if (ty < 0 || ty >= max) continue;
             for (int tx = tx0; tx <= tx1; tx++) {
@@ -262,13 +263,23 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
                 dst.set(dx - 0.35f, dy - 0.35f, dx + 256.35f, dy + 256.35f);
                 Bitmap b = tiles.get(style, z, wx, ty, pri);
                 if (b == null) b = tiles.peek(1 - style, z, wx, ty);     // day/night switch: old style until ready
-                if (b != null) c.drawBitmap(b, null, dst, tilePaint);
+                float in = b == null ? 1f : tiles.fade(style, z, wx, ty);
+                if (b != null && in < 1f) {
+                    // Just arrived: fade it in over the coarser tile (or the background).
+                    fading = true;
+                    fallback(c, z, wx, ty, dx, dy);
+                    dst.set(dx - 0.35f, dy - 0.35f, dx + 256.35f, dy + 256.35f);
+                    tilePaint.setAlpha(Math.round(255 * in * in * (3 - 2 * in)));
+                    c.drawBitmap(b, null, dst, tilePaint);
+                    tilePaint.setAlpha(255);
+                } else if (b != null) c.drawBitmap(b, null, dst, tilePaint);
                 else if (!fallback(c, z, wx, ty, dx, dy) && z > 3 && tiles.failed(style, z, wx, ty)) {
                     tiles.get(style, z - 1, wx >> 1, ty >> 1, pri + 20);   // show the coarser tile meanwhile
                 }
             }
         }
         c.restore();
+        if (fading) animating = true;
         prefetch(z, max, tx0, tx1, ty0, ty1, f);
 
         // Accuracy halo and position puck.

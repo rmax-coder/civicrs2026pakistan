@@ -206,6 +206,21 @@ adb uninstall pk.civicplay
 Or without a computer: Settings → Apps → Default apps → Home app → Voice Key, then uninstall
 CivicPlay from Settings → Apps.
 
+### Unit tweaks for smoothness (December 2026)
+
+Unused background apps were switched off on the unit (not uninstalled), and the system animator speed
+set to match the other two animation settings. To undo:
+
+```bash
+adb shell pm enable com.google.android.apps.wellbeing        # Digital Wellbeing
+adb shell pm enable com.google.android.feedback              # Google Feedback
+adb shell pm enable com.estrongs.android.pop                 # ES File Explorer
+adb shell pm enable com.google.android.projection.gearhead   # Android Auto
+adb shell settings delete global animator_duration_scale
+```
+
+The Google app stays on: it turns speech into text for Hey Claude.
+
 ## Build it yourself
 
 ```bash

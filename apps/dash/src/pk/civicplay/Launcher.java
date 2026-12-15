@@ -60,6 +60,7 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         root.pager.addView(dashboard);
         root.pager.listener = this;
         setContentView(root);
+        getWindow().setBackgroundDrawable(null);   // the wallpaper covers the window: skip a full-screen fill every frame
         applySettings();
 
         apps.addListener(this);
@@ -94,23 +95,42 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        Buttons.wake(this, "home resumed");
-        if (safeMode) return;
+        if (safeMode) { Buttons.wake(this, "home resumed"); return; }
         if (Cfg.version(this) != appliedVersion) applySettings();
         applyImmersive();
-        nav.start();
-        media.attach();
-        VoiceService.sync(this);
+        nav.start();   // only does work the first time
         Ticker.I.setActive(true);
         dashboard.setResumed(true);
         root.sidebar.invalidate();
         App.MAIN.removeCallbacks(statusTick);
         App.MAIN.postDelayed(statusTick, 5000);
-        onMediaChanged();
+        // Everything else waits until the Home screen has finished appearing, so the first frames
+        // after coming back from an app are not held up by calls to other apps and services.
+        App.MAIN.removeCallbacks(afterResume);
+        App.MAIN.postDelayed(afterResume, 450);
         App.MAIN.postDelayed(new Runnable() {
             @Override public void run() { if (resumed) firstRunSteps(); }
         }, 700);
     }
+
+    private final Runnable afterResume = new Runnable() {
+        @Override public void run() {
+            // Calls to other apps and services: off the main thread, so no frame waits for them.
+            final android.content.Context app = getApplicationContext();
+            final boolean wasResumed = resumed;
+            android.os.AsyncTask.THREAD_POOL_EXECUTOR.execute(new Runnable() {
+                @Override public void run() {
+                    Buttons.wake(app, "home resumed");
+                    if (wasResumed) VoiceService.sync(app);
+                }
+            });
+            if (!resumed || root == null) return;
+            media.attach();
+            App.MAIN.post(new Runnable() {   // the next frame's turn, not this one's
+                @Override public void run() { if (resumed && root != null) onMediaChanged(); }
+            });
+        }
+    };
 
     @Override protected void onPause() {
         resumed = false;

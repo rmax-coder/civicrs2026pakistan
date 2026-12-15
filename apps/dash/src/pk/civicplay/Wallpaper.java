@@ -35,6 +35,7 @@ final class Wallpaper extends View {
     private Bitmap cache;
     private int cachedFor = -1;
     private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final android.graphics.Rect dst = new android.graphics.Rect();
 
     Wallpaper(Context c) { super(c); }
 
@@ -48,11 +49,11 @@ final class Wallpaper extends View {
         if (cache == null || cachedFor != id) {
             try {
                 if (cache != null) cache.recycle();
-                cache = render(preset, Math.max(1, w / 2), Math.max(1, h / 2));
+                cache = Ui.gpu(render(preset, Math.max(1, w / 2), Math.max(1, h / 2)));
                 cachedFor = id;
             } catch (Throwable t) { cache = null; }
         }
-        if (cache != null) c.drawBitmap(cache, null, new android.graphics.Rect(0, 0, w, h), paint);
+        if (cache != null) { dst.set(0, 0, w, h); c.drawBitmap(cache, null, dst, paint); }
         else c.drawColor(0xFF000000);
     }
 

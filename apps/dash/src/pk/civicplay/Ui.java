@@ -172,4 +172,18 @@ final class Ui {
         if (tau <= 0) return 1f;
         return 1f - (float) Math.exp(-dt / tau);
     }
+
+    /**
+     * A copy of a finished bitmap that lives in graphics memory. It is uploaded here, on the calling
+     * thread, and unlike a normal bitmap it is not thrown away and re-uploaded each time the Home
+     * screen comes back to the front. Falls back to the bitmap itself if the unit cannot do it.
+     */
+    static android.graphics.Bitmap gpu(android.graphics.Bitmap b) {
+        if (b == null || android.os.Build.VERSION.SDK_INT < 26 || b.getConfig() == android.graphics.Bitmap.Config.HARDWARE) return b;
+        try {
+            android.graphics.Bitmap h = b.copy(android.graphics.Bitmap.Config.HARDWARE, false);
+            if (h != null) { b.recycle(); return h; }
+        } catch (Throwable ignored) { }
+        return b;
+    }
 }

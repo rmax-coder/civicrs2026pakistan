@@ -34,7 +34,7 @@ final class RootView extends ViewGroup {
         addView(sidebar);
         addView(banner);
         addView(sheet);
-        setBackgroundColor(0xFF000000);
+        // No background: the wallpaper covers every pixel, so a fill under it would only cost GPU time each frame.
     }
 
     @Override protected void onMeasure(int wSpec, int hSpec) {
