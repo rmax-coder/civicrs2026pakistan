@@ -64,7 +64,7 @@ CivicPlay plays your recording of the travel prayer each time the car is switche
 rather than restarts when the car is off, so "switched on" means the screen came on after more than a
 minute of deep sleep (or a full restart). The steering-wheel screen-off button does not trigger it,
 because the unit stays awake while the car runs. Music pauses while it plays; at most once in ten
-minutes. Choose the recording in settings > Safar ki dua > Recording, or copy it over adb to
+minutes. It plays at 30% volume and puts your volume back afterwards. Choose the recording in settings > Safar ki dua > Recording, or copy it over adb to
 `/sdcard/Android/data/pk.civicplay/files/dua.mp3` (any audio extension).
 
 ### How the speed is "live"

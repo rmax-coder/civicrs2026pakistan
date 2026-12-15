@@ -29,6 +29,9 @@ final class Dua {
     private static boolean bootChecked;
     private static MediaPlayer player;
     private static AudioFocusRequest focus;
+    /** The dua plays at this share of full volume; the volume before it is put back afterwards. */
+    static final float VOLUME = 0.30f;
+    private static int savedVolume = -1;
 
     /** The recording, in the app's own storage (adb can push it to the same place). */
     static File file(Context c) {
@@ -78,6 +81,7 @@ final class Dua {
     }
 
     static boolean play(Context c) {
+        final Context app = c.getApplicationContext();
         File f = file(c);
         if (f == null) { Log.i(Ui.TAG, "no dua recording"); return false; }
         stop(c);
@@ -87,11 +91,14 @@ final class Dua {
             final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(aa).build();
             am.requestAudioFocus(focus);                       // music pauses while the dua plays
+            int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            if (savedVolume < 0) savedVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(1, Math.round(max * VOLUME)), 0);
             player = new MediaPlayer();
             player.setAudioAttributes(aa);
             player.setDataSource(f.getAbsolutePath());
             player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-                @Override public void onCompletion(MediaPlayer mp) { stop(null); try { am.abandonAudioFocusRequest(focus); } catch (Throwable ignored) { } }
+                @Override public void onCompletion(MediaPlayer mp) { stop(app); }
             });
             player.prepare();
             player.start();
@@ -106,6 +113,11 @@ final class Dua {
 
     static void stop(Context c) {
         if (player != null) { try { player.release(); } catch (Throwable ignored) { } player = null; }
+        if (c != null && savedVolume >= 0) {
+            try { ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).setStreamVolume(AudioManager.STREAM_MUSIC, savedVolume, 0); }
+            catch (Throwable ignored) { }
+            savedVolume = -1;
+        }
         if (c != null && focus != null) {
             try { ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).abandonAudioFocusRequest(focus); } catch (Throwable ignored) { }
             focus = null;
