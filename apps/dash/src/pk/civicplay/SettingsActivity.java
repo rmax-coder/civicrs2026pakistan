@@ -259,6 +259,20 @@ public class SettingsActivity extends Activity {
             + "navigation (\"ghar le chalo\") and open YouTube or Netflix. Uses your Anthropic API key: each question costs "
             + "about one to three US cents, billed to your Anthropic account. Listening pauses during phone calls.");
 
+        header("Safar ki dua");
+        final java.io.File dua = Dua.file(this);
+        toggle("Play when the car starts", "duaOn", Dua.on(this), "On", "Off");
+        row("Recording", dua == null ? "Not chosen" : "Chosen", dua == null ? Ui.ORANGE : Ui.GREEN, new Runnable() {
+            @Override public void run() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*");
+                try { startActivityForResult(i, 31); }
+                catch (Throwable t) { toast("No file picker on this unit: the recording can be copied in over adb"); }
+            }
+        });
+        row("Play now", null, Ui.BLUE, dua == null ? null : new Runnable() {
+            @Override public void run() { Dua.play(SettingsActivity.this); }
+        });
+
         header("Appearance");
         cycle("Wallpaper", "wall", new int[]{0, 1, 2, 3, 4, 5}, Wallpaper.NAMES, Cfg.wallpaper(this));
         toggle("Dock side", "driverRight", Cfg.driverRight(this), "Right (driver)", "Left");
@@ -474,6 +488,30 @@ public class SettingsActivity extends Activity {
     }
 
     private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
+
+    /** Copies the chosen recording into CivicPlay's own storage as dua.<extension>. */
+    @Override protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != 31 || res != RESULT_OK || data == null || data.getData() == null) return;
+        try {
+            android.net.Uri u = data.getData();
+            String type = getContentResolver().getType(u);
+            String ext = type == null ? "mp3" : android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(type);
+            if (ext == null) ext = "mp3";
+            java.io.File dir = getExternalFilesDir(null);
+            java.io.File old = Dua.file(this);
+            if (old != null) old.delete();
+            java.io.InputStream in = getContentResolver().openInputStream(u);
+            java.io.OutputStream out = new java.io.FileOutputStream(new java.io.File(dir, "dua." + ext));
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            in.close();
+            out.close();
+            toast("Saved. It plays each time the car starts.");
+        } catch (Throwable t) { toast("Could not copy that file"); }
+        build();
+    }
 
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         super.onRequestPermissionsResult(req, p, r);

@@ -58,6 +58,15 @@ Netflix, YouTube Music or Maps. A pill at the top of the screen shows what it he
   noise, with no false triggers on 84 near-miss phrases; the request format and the navigation tool
   loop were tested against a fake API server. Not yet checked with your voice in the car.
 
+### Safar ki dua
+
+CivicPlay plays your recording of the travel prayer each time the car is switched on. The unit sleeps
+rather than restarts when the car is off, so "switched on" means the screen came on after more than a
+minute of deep sleep (or a full restart). The steering-wheel screen-off button does not trigger it,
+because the unit stays awake while the car runs. Music pauses while it plays; at most once in ten
+minutes. Choose the recording in settings > Safar ki dua > Recording, or copy it over adb to
+`/sdcard/Android/data/pk.civicplay/files/dua.mp3` (any audio extension).
+
 ### How the speed is "live"
 
 The GPS chip reports a position a few times a second at most (often once). The speed card and the map

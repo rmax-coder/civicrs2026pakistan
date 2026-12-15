@@ -48,6 +48,7 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         Ui.initFonts(this);
         Buttons.wake(this, "home start");
         Buttons.verifySoon(this);
+        Dua.afterBoot(this);
         if (App.crashLoop(this)) { showSafeMode(); return; }
 
         apps = Apps.get(this);

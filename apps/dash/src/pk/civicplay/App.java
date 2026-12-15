@@ -28,6 +28,7 @@ public class App extends Application {
         // Only the Home screen's own crashes count towards its safe mode, not the ":voice" process.
         String proc = android.os.Build.VERSION.SDK_INT >= 28 ? getProcessName() : getPackageName();
         if (proc != null && proc.endsWith(":voice")) return;
+        try { Dua.watch(this); } catch (Throwable t) { Log.w(Ui.TAG, "dua watch: " + t); }
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override public void uncaughtException(Thread t, Throwable e) {
