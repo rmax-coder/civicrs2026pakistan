@@ -32,7 +32,12 @@ import java.util.concurrent.Executors;
 
 /** The installed apps: their order on the Home pages, hidden ones, recents, and squircle icons. */
 final class Apps {
-    interface Listener { void onAppsChanged(); }
+    interface Listener {
+        /** The app list, order or hidden set changed. */
+        void onAppsChanged();
+        /** Only icons or recents changed: repaint, no need to rebuild anything. */
+        default void onIconsChanged() { onAppsChanged(); }
+    }
 
     static final String SETTINGS_KEY = "civicplay:settings";
 
@@ -72,6 +77,10 @@ final class Apps {
 
     private void changed() {
         for (int i = listeners.size() - 1; i >= 0; i--) listeners.get(i).onAppsChanged();
+    }
+
+    private void iconsChanged() {
+        for (int i = listeners.size() - 1; i >= 0; i--) listeners.get(i).onIconsChanged();
     }
 
     /** Reloads the app list in the background. */
@@ -243,7 +252,7 @@ final class Apps {
             if (++n >= 6) break;
         }
         p.edit().putString("recents", sb.toString()).apply();
-        changed();
+        iconsChanged();
     }
 
     // ---- Icons -----------------------------------------------------------------------------------
@@ -263,7 +272,7 @@ final class Apps {
                     App.MAIN.post(new Runnable() {
                         @Override public void run() {
                             painting.remove(k);
-                            if (r != null) { icons.put(k, r); changed(); }
+                            if (r != null) { icons.put(k, r); iconsChanged(); }
                         }
                     });
                 }

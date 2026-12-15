@@ -27,7 +27,18 @@ final class Ticker implements Choreographer.FrameCallback {
         }
     }
 
+    /** Time each view should draw for: this frame's vsync on the elapsed-realtime clock GPS fixes use,
+     *  plus the time until the frame is actually on screen. */
+    static final long PIPELINE_NANOS = 32_000_000L;
+    private static volatile long frameRealtime;
+
+    static long renderTime() {
+        long wall = android.os.SystemClock.elapsedRealtimeNanos(), f = frameRealtime;
+        return f != 0 && Math.abs(f - wall) < 200_000_000L ? f : wall + PIPELINE_NANOS;
+    }
+
     @Override public void doFrame(long frameNanos) {
+        frameRealtime = frameNanos + (android.os.SystemClock.elapsedRealtimeNanos() - System.nanoTime()) + PIPELINE_NANOS;
         posted = false;
         if (!active) return;
         for (int i = ticks.size() - 1; i >= 0; i--) {

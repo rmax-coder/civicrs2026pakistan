@@ -7,6 +7,9 @@ Android app. No root, nothing flashed, and the steering-wheel button app (Voice 
 It is **not** Apple CarPlay: there is no iPhone projection. It is the unit's own Android, made to look
 and work like CarPlay.
 
+Version 1.1 dashboard (the layout chosen from the concepts): map, speed, trip and compass. The song
+card is gone because the steering wheel's Source button already opens YouTube Music.
+
 ![Dashboard at night](screenshots/civicplay-dashboard.png)
 
 | By day | App pages | Settings |
@@ -22,9 +25,10 @@ Gulberg, Lahore.
 | Part | What it does |
 |---|---|
 | **Dock** (right side, next to the driver; can be moved left) | Clock, Wi-Fi and GPS status, the 3–4 apps you used last (a dot marks the one playing music), and the button that switches between the Dashboard and the app pages |
-| **Live map** | Follows the car 60 times a second, turned to your direction of travel, zooming out as you speed up. Dark at night and light by day (by sunrise/sunset at your position). Current road name at the bottom. Compass button: switch to north-up. **+ / −**: zoom (returns to automatic after 30 s). Tap the map to open Google Maps |
-| **Now Playing** | Song title, artist, artwork, progress and play/pause, next, previous, from YouTube Music, Spotify, Bluetooth music or any player that publishes a media session. Tap the song to open the player |
-| **Speed** | GPS speed in km/h (or mph), redrawn every frame, with a gauge, heading, trip distance, top speed, and the number of satellites and GPS fixes per second. Long-press to reset the trip |
+| **Live map** (two thirds of the screen) | Follows the car every frame, turned to your direction of travel. Close in town (about 0.8 m per pixel when stopped, 1 m at 60 km/h) so the road you are on is easy to read, wider on the motorway. **Dark from 4 PM until sunrise**, light by day. The road you are on, top left. Compass button: north-up. **+ / −**: zoom (back to automatic after 30 s). Tap the map to open Google Maps |
+| **Speed tile** | GPS speed, big, with a bar from green to red; the speed warning as "Limit" if you set one in settings, else your top speed; heading |
+| **Trip tile** | Kilometres and driving time of this trip. Long-press to start a new trip |
+| **Compass tile** | North-up dial with a red needle pointing where you are heading, and the satellite count |
 | **App pages** | Swipe left. Squircle icons in a 5 × 2 grid on a 1280 × 720 screen. Long-press an icon to move it, hide it, or open App Info |
 | **Settings** | The **CivicPlay** icon on the app pages, or long-press the clock |
 

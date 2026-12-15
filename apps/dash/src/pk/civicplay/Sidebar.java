@@ -51,7 +51,11 @@ final class Sidebar extends View implements Apps.Listener {
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); apps.addListener(this); }
     @Override protected void onDetachedFromWindow() { apps.removeListener(this); super.onDetachedFromWindow(); }
-    @Override public void onAppsChanged() { invalidate(); }
+    private boolean recentsDirty = true;
+    private int recentsFor = -1;
+
+    @Override public void onAppsChanged() { recentsDirty = true; invalidate(); }
+    @Override public void onIconsChanged() { recentsDirty = true; invalidate(); }
 
     void setDashboard(boolean d) {
         if (d != onDashboard) { onDashboard = d; invalidate(); }
@@ -140,8 +144,12 @@ final class Sidebar extends View implements Apps.Listener {
 
         // Recent apps.
         int n = slotCount();
-        shown.clear();
-        shown.addAll(apps.recents(n));
+        if (recentsDirty || n != recentsFor) {
+            recentsDirty = false;
+            recentsFor = n;
+            shown.clear();
+            shown.addAll(apps.recents(n));
+        }
         while (slots.size() < shown.size()) slots.add(new RectF());
         float is = iconSize();
         for (int i = 0; i < shown.size(); i++) {

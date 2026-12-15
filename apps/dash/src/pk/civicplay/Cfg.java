@@ -12,7 +12,7 @@ final class Cfg {
 
     static SharedPreferences p(Context c) { return App.prefs(c); }
 
-    /** 0 = follow sunrise and sunset, 1 = always dark, 2 = always light. */
+    /** 0 = dark from 4 PM until sunrise (default), 1 = always dark, 2 = always light, 3 = dark from sunset to sunrise. */
     static int mapStyle(Context c) { return p(c).getInt("mapStyle", 0); }
     static boolean northUp(Context c) { return p(c).getBoolean("northUp", false); }
     /** 0 = normal map text, 1 = large. */

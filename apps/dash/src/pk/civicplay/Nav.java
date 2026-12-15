@@ -44,7 +44,7 @@ final class Nav implements LocationListener {
 
     static final double R = 6371008.8;
     static final float MOVING = 0.7f;          // m/s; below this the car is treated as stopped
-    static final float MAX_EXTRAPOLATE = 1.2f; // s
+    static final float MAX_EXTRAPOLATE = 2.0f; // s; a 1 Hz GPS fix can arrive late without the map stopping
     static final float TAU = 0.45f;            // s, fade time for the prediction error
     static final double DEFAULT_LAT = 31.5204, DEFAULT_LON = 74.3587; // Lahore, until the first fix
 

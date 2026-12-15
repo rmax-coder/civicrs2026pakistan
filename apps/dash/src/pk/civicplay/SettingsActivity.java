@@ -200,7 +200,8 @@ public class SettingsActivity extends Activity {
         row("GPS", gps, Ui.TEXT2, null);
 
         header("Dashboard");
-        cycle("Map appearance", "mapStyle", new int[]{0, 1, 2}, new String[]{"Automatic", "Dark", "Light"}, Cfg.mapStyle(this));
+        cycle("Map appearance", "mapStyle", new int[]{0, 3, 1, 2},
+            new String[]{"Dark after 4 PM", "Dark after sunset", "Always dark", "Always light"}, Cfg.mapStyle(this));
         toggle("Map direction", "northUp", Cfg.northUp(this), "North up", "Direction of travel");
         cycle("Map text", "mapText", new int[]{0, 1}, new String[]{"Normal", "Large"}, Cfg.mapText(this));
         toggle("Speed unit", "mph", Cfg.mph(this), "mph", "km/h");

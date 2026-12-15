@@ -155,10 +155,12 @@ final class Tiles {
                 if (data != null) {
                     BitmapFactory.Options o = new BitmapFactory.Options();
                     o.inPreferredConfig = Bitmap.Config.ARGB_8888;
-                    o.inMutable = true;
                     bmp = BitmapFactory.decodeByteArray(data, 0, data.length, o);
                     if (bmp == null) { failed = true; f.delete(); }
-                    else if (style == DARK) bmp = night(bmp);
+                    else {
+                        if (style == DARK) bmp = night(bmp);
+                        bmp.setHasMipMap(true);   // clean when drawn smaller than its size
+                    }
                 }
             } catch (Throwable t) {
                 failed = true;
@@ -202,8 +204,8 @@ final class Tiles {
             int c = px[i];
             px[i] = t[((c >> 18) & 0x3F) << 12 | ((c >> 10) & 0x3F) << 6 | ((c >> 2) & 0x3F)];
         }
-        if (src.isMutable()) { src.setPixels(px, 0, w, 0, 0, w, h); return src; }
-        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);
+        src.recycle();
+        return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888);   // immutable, so it can be pre-uploaded
     }
 
     static int nightColor(int r8, int g8, int b8) {
@@ -246,6 +248,7 @@ final class Tiles {
         pending.remove(k);
         if (b != null) {
             mem.put(k, b);
+            b.prepareToDraw();   // upload to the GPU now, on the render thread, not in the frame that first shows it
             failedAt.remove(k);
             everLoaded = true;
             for (int i = listeners.size() - 1; i >= 0; i--) listeners.get(i).onTileLoaded();

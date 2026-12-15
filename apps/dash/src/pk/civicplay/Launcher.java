@@ -196,6 +196,12 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
 
     @Override public void onAppsChanged() { rebuildPages(); }
 
+    @Override public void onIconsChanged() {
+        if (root == null) return;
+        root.sidebar.invalidate();
+        for (AppsPage p : pages) p.invalidate();
+    }
+
     /** Makes one app page per screenful of visible apps. */
     void rebuildPages() {
         if (root == null) return;

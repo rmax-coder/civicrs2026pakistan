@@ -17,24 +17,42 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewOutlineProvider;
 
+import java.util.Calendar;
+
 /**
- * The live map: follows the car at 60 frames a second, heading-up (or north-up), zooming out as the
- * speed rises. Drawn from raster tiles with no map library.
+ * The live map: follows the car every frame, heading-up (or north-up), drawn from raster tiles with
+ * no map library.
+ *
+ * Smoothness, in order of what matters most:
+ *  - Each frame shows where the car is at the moment that frame reaches the screen: Nav predicts the
+ *    position from the last GPS fix for the frame's vsync time plus the display pipeline's delay.
+ *  - The zoom is a ground scale (metres per pixel) that changes smoothly with speed. The tile level
+ *    under it only changes at wide, hysteresis-protected boundaries, so normal driving never reloads
+ *    tiles; between boundaries the same tiles are simply scaled.
+ *  - Tiles around the view, and at the neighbouring level when a boundary is near, are fetched before
+ *    they are needed; missing tiles are drawn from a coarser or finer level meanwhile.
+ *  - Tiles are uploaded to the GPU as soon as they are decoded, with mipmaps for clean scaling.
+ *  - Nothing is allocated per frame.
  */
 final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Listener {
     static final int DARK_BG = 0xFF1A1D22, LIGHT_BG = 0xFFF2EFE9;
+    /** A tile level is kept while one tile pixel covers this many screen pixels. */
+    static final float LEVEL_MIN = 0.9f, LEVEL_MAX = 2.0f;
 
     private final Nav nav;
     private final Tiles tiles;
     private final Nav.State st = new Nav.State();
 
-    private float zoom = 16f, bearing, puckY = 0.64f;
-    private float userZoom;
+    private float logScale = Float.NaN;   // log2 of metres per screen pixel, smoothed
+    private int level = -1;
+    private float bearing, puckY = 0.64f;
+    private float userZoom;               // + = closer, in powers of two
     private long userZoomAt;
-    private boolean northUp, first = true, dirty = true, animating, running, logged;
+    private boolean northUp, dirty = true, animating, running, logged;
     private long lastFrame;
     private int style = Tiles.DARK;
     private long styleCheckedAt;
+    private boolean largeText;
     float radius;
 
     private final Paint tilePaint = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -49,7 +67,14 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
     private float puckShadowR;
     private TextPaint chipText, roadText, attrText;
     private final RectF compassR = new RectF(), plusR = new RectF(), minusR = new RectF(), chipR = new RectF(), tmp = new RectF();
+    private final float[] cornerX = new float[4], cornerY = new float[4];
     private String chip;
+    // Cached text, so frames allocate nothing.
+    private String roadSrc, roadFit;
+    private float roadFitW = -1;
+    private int chipSats = -1;
+    private String chipSatsText;
+    private static final String ATTRIBUTION = "© OpenStreetMap contributors";
 
     MapView(Context c) {
         super(c);
@@ -60,19 +85,20 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), radius); }
         });
         setClipToOutline(true);
-        if (nav.hasFix) zoom = 16f;
         restyle();
     }
 
     void restyle() {
         float s = Ui.s;
-        radius = 20 * s;
+        radius = 26 * s;
         chipText = Ui.text(Ui.semibold, 15 * s, Ui.WHITE);
-        roadText = Ui.text(Ui.semibold, 17 * s, Ui.WHITE);
+        roadText = Ui.text(Ui.bold, 19 * s, Ui.WHITE);
         attrText = Ui.text(Ui.medium, 10 * s, 0x99FFFFFF);
         edge.setStrokeWidth(Math.max(1, 1.2f * s));
         northUp = Cfg.northUp(getContext());
+        largeText = Cfg.mapText(getContext()) == 1;
         styleCheckedAt = 0;
+        roadFitW = -1;
         invalidateOutline();
         dirty = true;
         invalidate();
@@ -104,6 +130,38 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) { invalidateOutline(); }
 
+    // ---- Map style: dark from 4 PM until sunrise -------------------------------------------------
+
+    /**
+     * The map style for now. Setting 0 (the default): dark from 4 PM, and in the early morning until
+     * the sun is up. 1: always dark. 2: always light. 3: dark from sunset to sunrise.
+     */
+    static int styleNow(Context c, double lat, double lon) {
+        int pref = Cfg.mapStyle(c);
+        if (pref == 1) return Tiles.DARK;
+        if (pref == 2) return Tiles.LIGHT;
+        boolean sunDown = Ticker.isNight(lat, lon);
+        if (pref == 3) return sunDown ? Tiles.DARK : Tiles.LIGHT;
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        return hour >= 16 || sunDown ? Tiles.DARK : Tiles.LIGHT;
+    }
+
+    // ---- Zoom ------------------------------------------------------------------------------------
+
+    /**
+     * Ground scale in metres per pixel of a 720-pixel-high screen: close in town so the road you are on
+     * is easy to read, wider at motorway speed so you see further ahead.
+     */
+    static float groundScale(float kmh) {
+        final float[] k = {0, 30, 60, 90, 120, 150};
+        final float[] m = {0.78f, 0.88f, 1.06f, 1.38f, 1.72f, 2.0f};
+        if (kmh <= k[0]) return m[0];
+        for (int i = 1; i < k.length; i++) {
+            if (kmh <= k[i]) return m[i - 1] + (m[i] - m[i - 1]) * (kmh - k[i - 1]) / (k[i] - k[i - 1]);
+        }
+        return m[m.length - 1];
+    }
+
     // ---- Drawing ---------------------------------------------------------------------------------
 
     private final android.graphics.Path softClip = new android.graphics.Path();
@@ -121,69 +179,69 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         if (soft) c.restore();
     }
 
-    static float autoZoom(float kmh) {
-        float[][] pts = {{0, 16.6f}, {25, 16.3f}, {50, 16.0f}, {80, 15.5f}, {110, 15.0f}, {140, 14.7f}};
-        if (kmh <= pts[0][0]) return pts[0][1];
-        for (int i = 1; i < pts.length; i++) {
-            if (kmh <= pts[i][0]) {
-                float t = (kmh - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]);
-                return pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t;
-            }
-        }
-        return pts[pts.length - 1][1];
-    }
-
     private void render(Canvas c) {
         final float s = Ui.s;
         final int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
-        long now = SystemClock.elapsedRealtimeNanos();
+        long now = Ticker.renderTime();
         float dt = lastFrame == 0 ? 0.016f : Ui.clamp((now - lastFrame) / 1e9f, 0.001f, 0.1f);
         lastFrame = now;
         nav.predict(now, st);
 
         long nowMs = SystemClock.uptimeMillis();
-        if (nowMs - styleCheckedAt > 5000 || styleCheckedAt == 0) {
+        if (styleCheckedAt == 0 || nowMs - styleCheckedAt > 10000) {
             styleCheckedAt = nowMs;
-            int pref = Cfg.mapStyle(getContext());
-            style = pref == 1 ? Tiles.DARK : pref == 2 ? Tiles.LIGHT : (Ticker.isNight(st.lat, st.lon) ? Tiles.DARK : Tiles.LIGHT);
+            style = styleNow(getContext(), st.lat, st.lon);
         }
         boolean light = style == Tiles.LIGHT;
 
-        // Zoom follows the speed; the +/- buttons add an offset that fades back after 30 s.
+        // Zoom: ground scale from speed (smoothed in log space), the +/- offset fading back after 30 s.
         if (userZoom != 0 && nowMs - userZoomAt > 30000) {
             userZoom *= 1 - Ui.follow(dt, 1.2f);
             if (Math.abs(userZoom) < 0.01f) userZoom = 0;
         }
+        double latR = Math.toRadians(Ui.clamp((float) st.lat, -85f, 85f));
         float kmh = st.speed * 3.6f;
-        float zt = Ui.clamp(autoZoom(kmh) + userZoom, 4f, 18.4f);
-        if (!nav.hasFix && !st.live) zt = Ui.clamp(13.5f + userZoom, 4f, 18.4f);
+        float metres = groundScale(kmh) / s * (largeText ? 0.8f : 1f);
+        if (!nav.hasFix && !st.live) metres = 12f / s;            // no position yet: show the city
+        float target = (float) (Math.log(metres) / Math.log(2)) - userZoom;
         float bt = northUp ? 0f : st.bearing;
         float pt = northUp ? 0.5f : 0.64f;
-        if (first) { zoom = zt; bearing = bt; puckY = pt; first = false; }
-        zoom += (zt - zoom) * Ui.follow(dt, 0.9f);
+        if (Float.isNaN(logScale)) { logScale = target; bearing = bt; puckY = pt; }
+        logScale += (target - logScale) * Ui.follow(dt, 0.9f);
         bearing = Ui.norm360(bearing + Ui.angleDiff(bt, bearing) * Ui.follow(dt, 0.2f));
         puckY += (pt - puckY) * Ui.follow(dt, 0.3f);
-        animating = st.speed > 0.2f || Math.abs(zt - zoom) > 0.003f || Math.abs(Ui.angleDiff(bt, bearing)) > 0.05f
+        animating = st.speed > 0.2f || Math.abs(target - logScale) > 0.002f || Math.abs(Ui.angleDiff(bt, bearing)) > 0.05f
             || Math.abs(pt - puckY) > 0.001f || (nav.hasFix && now - nav.fixNanos < 1_500_000_000L) || userZoom != 0;
+
+        // Tile level: keep it while a tile pixel covers LEVEL_MIN..LEVEL_MAX screen pixels.
+        double screenMetres = Math.pow(2, logScale);
+        double m0 = 40075016.686 * Math.cos(latR) / 256.0;      // metres per tile pixel at level 0
+        if (level < 0) level = (int) Math.round(Math.log(m0 / (screenMetres * 1.3)) / Math.log(2));
+        level = Math.max(3, Math.min(18, level));
+        for (int guard = 0; guard < 20; guard++) {
+            double fl = m0 / Math.pow(2, level) / screenMetres;
+            if (fl < LEVEL_MIN && level > 3) level--;
+            else if (fl > LEVEL_MAX && level < 18) level++;
+            else break;
+        }
+        final int z = level;
+        final double n = Math.pow(2, z);
+        final float f = (float) (m0 / n / screenMetres);        // screen pixels per tile pixel
 
         c.drawColor(light ? LIGHT_BG : DARK_BG);
 
-        final float tilePx = (Cfg.mapText(getContext()) == 1 ? 420f : 340f) * s;   // 256 px tiles, enlarged for a car screen
-        int z = Math.max(3, Math.min(18, Math.round(zoom)));
-        double n = Math.pow(2, z);
         double X = (st.lon + 180.0) / 360.0 * n * 256.0;
-        double latR = Math.toRadians(Ui.clamp((float) st.lat, -85f, 85f));
         double Y = (1 - Math.log(Math.tan(latR) + 1 / Math.cos(latR)) / Math.PI) / 2 * n * 256.0;
-        float f = tilePx / 256f * (float) Math.pow(2, zoom - z);
         float px = w / 2f, py = h * puckY;
 
         // Tile range covering the rotated view.
         double rad = Math.toRadians(bearing), cs = Math.cos(rad), sn = Math.sin(rad);
+        cornerX[0] = -px; cornerX[1] = w - px; cornerX[2] = -px; cornerX[3] = w - px;
+        cornerY[0] = -py; cornerY[1] = -py; cornerY[2] = h - py; cornerY[3] = h - py;
         double minU = Double.MAX_VALUE, maxU = -Double.MAX_VALUE, minV = Double.MAX_VALUE, maxV = -Double.MAX_VALUE;
-        float[] cx = {-px, w - px, -px, w - px}, cy = {-py, -py, h - py, h - py};
         for (int i = 0; i < 4; i++) {
-            double u = (cx[i] * cs - cy[i] * sn) / f, v = (cx[i] * sn + cy[i] * cs) / f;
+            double u = (cornerX[i] * cs - cornerY[i] * sn) / f, v = (cornerX[i] * sn + cornerY[i] * cs) / f;
             minU = Math.min(minU, u); maxU = Math.max(maxU, u); minV = Math.min(minV, v); maxV = Math.max(maxV, v);
         }
         int tx0 = (int) Math.floor((X + minU) / 256), tx1 = (int) Math.floor((X + maxU) / 256);
@@ -203,6 +261,7 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
                 int pri = (int) (ddx * ddx + ddy * ddy);
                 dst.set(dx - 0.35f, dy - 0.35f, dx + 256.35f, dy + 256.35f);
                 Bitmap b = tiles.get(style, z, wx, ty, pri);
+                if (b == null) b = tiles.peek(1 - style, z, wx, ty);     // day/night switch: old style until ready
                 if (b != null) c.drawBitmap(b, null, dst, tilePaint);
                 else if (!fallback(c, z, wx, ty, dx, dy) && z > 3 && tiles.failed(style, z, wx, ty)) {
                     tiles.get(style, z - 1, wx >> 1, ty >> 1, pri + 20);   // show the coarser tile meanwhile
@@ -210,10 +269,10 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
             }
         }
         c.restore();
+        prefetch(z, max, tx0, tx1, ty0, ty1, f);
 
         // Accuracy halo and position puck.
-        double metersPerUnit = 40075016.686 * Math.cos(latR) / (256 * n);
-        float pxPerMeter = (float) (f / metersPerUnit);
+        float pxPerMeter = (float) (1 / screenMetres);
         if (st.live && st.accuracy > 15) {
             float r = Math.min(st.accuracy * pxPerMeter, Math.max(w, h));
             if (r > 22 * s) { c.drawCircle(px, py, r, halo); haloEdge.setStrokeWidth(1.2f * s); c.drawCircle(px, py, r, haloEdge); }
@@ -221,7 +280,7 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         drawPuck(c, px, py, Ui.angleDiff(st.bearing, bearing), st.live);
 
         // Controls: compass, zoom.
-        float bs = 46 * s, m = 14 * s;
+        float bs = 46 * s, m = 16 * s;
         Paint bg = light ? btnLight : btn;
         int fg = light ? 0xFF1C1C1E : Ui.WHITE;
         compassR.set(w - m - bs, m, w - m, m + bs);
@@ -254,39 +313,65 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         Glyph.center(c, Glyph.PLUS, plusR.centerX(), plusR.centerY(), bs * 0.46f, glyph);
         Glyph.center(c, Glyph.MINUS, minusR.centerX(), minusR.centerY(), bs * 0.46f, glyph);
 
-        // Status chip.
+        // Top left: a status chip when something is wrong, then the road you are on.
+        float top = m;
         chip = status(st);
         chipR.setEmpty();
         if (chip != null) {
             float tw = chipText.measureText(chip);
             float ch = 36 * s;
-            chipR.set(m, m, m + tw + 30 * s, m + ch);
+            chipR.set(m, top, m + tw + 30 * s, top + ch);
             c.drawRoundRect(chipR, ch / 2, ch / 2, btn);
             c.drawRoundRect(chipR, ch / 2, ch / 2, btnEdgeDark);
             chipText.setColor(Ui.WHITE);
             c.drawText(chip, chipR.left + 15 * s, Ui.centerBaseline(chipText, chipR.centerY()), chipText);
+            top = chipR.bottom + 8 * s;
         }
-
-        // Current road.
         String road = nav.road;
         if (road != null && nav.hasFix && st.live) {
-            String t = Ui.fit(road, roadText, w * 0.7f);
-            float tw = roadText.measureText(t);
-            float rh = 40 * s;
-            tmp.set(w / 2f - tw / 2f - 18 * s, h - m - rh - 8 * s, w / 2f + tw / 2f + 18 * s, h - m - 8 * s);
-            c.drawRoundRect(tmp.left - sh / 2, tmp.top + sh / 2, tmp.right + sh / 2, tmp.bottom + sh * 1.5f, rh / 2, rh / 2, btnShadow);
-            c.drawRoundRect(tmp, rh / 2, rh / 2, light ? btnLight : btn);
-            c.drawRoundRect(tmp, rh / 2, rh / 2, edgeP);
+            float maxW = w - 2 * m - bs - 60 * s;
+            if (!road.equals(roadSrc) || maxW != roadFitW) { roadSrc = road; roadFitW = maxW; roadFit = Ui.fit(road, roadText, maxW); }
+            float tw = roadText.measureText(roadFit);
+            float rh = 48 * s, r = 16 * s;
+            tmp.set(m, top, m + tw + 36 * s, top + rh);
+            c.drawRoundRect(tmp.left - sh / 2, tmp.top + sh / 2, tmp.right + sh / 2, tmp.bottom + sh * 1.5f, r, r, btnShadow);
+            c.drawRoundRect(tmp, r, r, light ? btnLight : btn);
+            c.drawRoundRect(tmp, r, r, edgeP);
             roadText.setColor(fg);
-            c.drawText(t, w / 2f - tw / 2f, Ui.centerBaseline(roadText, tmp.centerY()), roadText);
+            c.drawText(roadFit, tmp.left + 18 * s, Ui.centerBaseline(roadText, tmp.centerY()), roadText);
         }
 
         // Attribution (required by the map data licence).
         attrText.setColor(light ? 0x99000000 : 0x8CFFFFFF);
-        String a = "© OpenStreetMap contributors";
-        c.drawText(a, w - attrText.measureText(a) - 10 * s, h - 8 * s, attrText);
+        c.drawText(ATTRIBUTION, w - attrText.measureText(ATTRIBUTION) - 12 * s, h - 9 * s, attrText);
 
         c.drawRoundRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, radius, radius, edge);
+    }
+
+    /**
+     * Asks for the ring of tiles just outside the view (the car will be there in a moment), and for the
+     * neighbouring level when the zoom is close to switching to it. Visible tiles are always first.
+     */
+    private void prefetch(int z, int max, int tx0, int tx1, int ty0, int ty1, float f) {
+        for (int ty = ty0 - 1; ty <= ty1 + 1; ty++) {
+            if (ty < 0 || ty >= max) continue;
+            for (int tx = tx0 - 1; tx <= tx1 + 1; tx++) {
+                if (ty >= ty0 && ty <= ty1 && tx >= tx0 && tx <= tx1) continue;
+                tiles.get(style, z, ((tx % max) + max) % max, ty, 40);
+            }
+        }
+        if (f < LEVEL_MIN * 1.12f && z > 3) {                     // about to zoom out a level
+            for (int ty = ty0 >> 1; ty <= ty1 >> 1; ty++)
+                for (int tx = tx0 >> 1; tx <= tx1 >> 1; tx++) {
+                    int m2 = max >> 1;
+                    if (ty >= 0 && ty < m2) tiles.get(style, z - 1, ((tx % m2) + m2) % m2, ty, 60);
+                }
+        } else if (f > LEVEL_MAX / 1.12f && z < 18) {              // about to zoom in a level: the centre first
+            int cx = (tx0 + tx1) / 2, cy = (ty0 + ty1) / 2, m2 = max << 1;
+            for (int ty = cy * 2 - 1; ty <= cy * 2 + 2; ty++)
+                for (int tx = cx * 2 - 1; tx <= cx * 2 + 2; tx++)
+                    if (ty >= 0 && ty < m2) tiles.get(style, z + 1, ((tx % m2) + m2) % m2, ty, 60);
+        }
     }
 
     private String status(Nav.State st) {
@@ -295,7 +380,11 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         if (!nav.gpsOn()) return "GPS is switched off";
         if (!st.live) {
             int n = nav.satsUsed > 0 ? nav.satsUsed : nav.satsSeen;
-            return n > 0 ? "Finding GPS · " + n + " satellites" : "Finding GPS…";
+            if (n != chipSats) {
+                chipSats = n;
+                chipSatsText = n > 0 ? "Finding GPS · " + n + " satellites" : "Finding GPS…";
+            }
+            return chipSatsText;
         }
         if (tiles.offline() && !tiles.everLoaded) return "Offline · map needs internet once";
         if (tiles.offline()) return "Offline · saved map";
@@ -383,9 +472,9 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
             northUp = !northUp;
             Cfg.put(getContext(), "northUp", northUp);
         } else if (hit(plusR, x, y)) {
-            userZoom = Math.min(userZoom + 0.75f, 3f); userZoomAt = SystemClock.uptimeMillis();
+            userZoom = Math.min(userZoom + 0.6f, 3f); userZoomAt = SystemClock.uptimeMillis();
         } else if (hit(minusR, x, y)) {
-            userZoom = Math.max(userZoom - 0.75f, -5f); userZoomAt = SystemClock.uptimeMillis();
+            userZoom = Math.max(userZoom - 0.6f, -5f); userZoomAt = SystemClock.uptimeMillis();
         } else if (hit(chipR, x, y) && !nav.permitted()) {
             if (getContext() instanceof Launcher) ((Launcher) getContext()).askLocation(true);
         } else if (hit(chipR, x, y) && nav.hasGpsHardware() && !nav.gpsOn()) {

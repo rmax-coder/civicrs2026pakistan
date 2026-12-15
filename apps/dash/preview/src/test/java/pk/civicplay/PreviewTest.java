@@ -42,7 +42,7 @@ import static org.robolectric.Shadows.shadowOf;
 
 /** Renders the real views off-device so the layout can be checked before installing. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 30, application = App.class, qualifiers = "w1280dp-h720dp-land-mdpi")
+@Config(sdk = 30, application = App.class, qualifiers = "w640dp-h360dp-land-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 // screens() first: the app keeps a static main-thread Handler, and Robolectric gives each test a new
@@ -179,6 +179,16 @@ public class PreviewTest {
         ShadowSystemClock.advanceBy(Duration.ofMillis(120));
     }
 
+    static void tickTiles(View v) {
+        if (v instanceof Ticker.Tick && !(v instanceof MapView)) {
+            for (int i = 0; i < 30; i++) ((Ticker.Tick) v).tick(0);   // a half second of frames
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) tickTiles(g.getChildAt(i));
+        }
+    }
+
     static void render(View v, int w, int h, String name, boolean waitTiles) throws Exception {
         long until = System.currentTimeMillis() + (waitTiles ? 90000 : 2500);
         Bitmap bmp = null;
@@ -196,6 +206,7 @@ public class PreviewTest {
         }
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
+        tickTiles(v);   // what the frame clock does on the car: let the tiles take their values for this frame
         bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         v.draw(new Canvas(bmp));
         OUT.mkdirs();
@@ -243,15 +254,12 @@ public class PreviewTest {
         injectApps(app);            // after the real (empty) app list has loaded
         Nav nav = Nav.get(app);
         nav.satsUsed = 11; nav.satsSeen = 17;
-        // Lahore, Main Boulevard Gulberg heading north-east, at 87 km/h.
-        drive(nav, 31.5100, 74.3440, 87f, 32f, 12);
+        // Lahore, Main Boulevard Gulberg heading north-east at city speed.
+        drive(nav, 31.5100, 74.3440, 52f, 32f, 12);
         nav.road = "Main Boulevard Gulberg";
-        nav.tripMeters = 18400; nav.tripMax = 104;
-        fillMedia(app);
+        nav.tripMeters = 18400; nav.tripMax = 104; nav.tripMovingMs = 32 * 60 * 1000L;
         l.onAppsChanged();
         RootView root = l.root();
-
-        render(root, 1280, 720, "00-first-start-banner", true);
         root.banner.hide();
         render(root, 1280, 720, "01-dashboard-1280x720", true);
 
@@ -268,7 +276,6 @@ public class PreviewTest {
 
         root.pager.goTo(0, false);
         render(root, 1024, 600, "04-dashboard-1024x600", true);
-        render(root, 1920, 720, "05-dashboard-1920x720", true);
 
         // Robolectric's clock stands still, so tile jobs never expire: let the queue drain first.
         long drain = System.currentTimeMillis() + 60000;
@@ -276,9 +283,9 @@ public class PreviewTest {
             Thread.sleep(250);
             shadowOf(Looper.getMainLooper()).idle();
         }
-        drive(nav, 31.5100, 74.3440, 87f, 32f, 12);
-        Cfg.p(app).edit().putInt("mapStyle", 2).commit();
-        l.dashboard().map.restyle();
+        drive(nav, 31.5100, 74.3440, 64f, 32f, 12);
+        Cfg.p(app).edit().putInt("mapStyle", 2).putInt("warn", 70).commit();
+        l.dashboard().restyle();
         render(root, 1280, 720, "06-dashboard-day", true);
 
         SettingsActivity sa = Robolectric.buildActivity(SettingsActivity.class).setup().get();
