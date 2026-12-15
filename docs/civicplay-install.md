@@ -24,7 +24,7 @@ Gulberg, Lahore.
 
 | Part | What it does |
 |---|---|
-| **Dock** (right side, next to the driver; can be moved left) | Clock, Wi-Fi and GPS status, and the button that switches between the Dashboard and the app pages. Recently used apps can be added to it in settings (off by default) |
+| **Dock** (right side, next to the driver; can be moved left) | Clock, Wi-Fi and GPS status; **Home** and **Work**, which start Google Maps navigation to the Home and Work places saved in your Google Maps (or to any address you type in settings); **YouTube**; **Netflix** (opens the Play Store if it is not installed); and the button that switches between the Dashboard and the app pages. Recently used apps can be added in settings (off by default) |
 | **Live map** (two thirds of the screen) | Follows the car every frame, turned to your direction of travel. Close in town (about 0.8 m per pixel when stopped, 1 m at 60 km/h) so the road you are on is easy to read, wider on the motorway. **Dark from 4 PM until sunrise**, light by day. The road you are on, top left. Compass button: north-up. **+ / −**: zoom (back to automatic after 30 s). Tap the map to open Google Maps |
 | **Speed tile** | GPS speed, big, with a bar from green to red; the speed warning as "Limit" if you set one in settings, else your top speed; heading |
 | **Trip tile** | Kilometres and driving time of this trip. Long-press to start a new trip |

@@ -12,7 +12,8 @@ final class Glyph {
     static final Path PLAY = new Path(), PAUSE = new Path(), NEXT = new Path(), PREV = new Path(),
         GRID = new Path(), DASH = new Path(), LOCATION = new Path(), ARROW = new Path(), GEAR = new Path(),
         NOTE = new Path(), PLUS = new Path(), MINUS = new Path(), NEEDLE_N = new Path(), NEEDLE_S = new Path(),
-        CHEVRON = new Path(), CHECK = new Path(), CROSS = new Path(), MAP = new Path(), SPEEDO = new Path();
+        CHEVRON = new Path(), CHECK = new Path(), CROSS = new Path(), MAP = new Path(), SPEEDO = new Path(),
+        HOUSE = new Path(), BRIEFCASE = new Path();
 
     static {
         tri(PLAY, 7.5f, 4.8f, 19.6f, 12f, 7.5f, 19.2f);
@@ -50,6 +51,14 @@ final class Glyph {
         // Folded map.
         MAP.moveTo(2.5f, 6f); MAP.lineTo(8.5f, 3.5f); MAP.lineTo(15.5f, 6f); MAP.lineTo(21.5f, 3.5f);
         MAP.lineTo(21.5f, 18f); MAP.lineTo(15.5f, 20.5f); MAP.lineTo(8.5f, 18f); MAP.lineTo(2.5f, 20.5f); MAP.close();
+        // House: roof, walls and a door.
+        HOUSE.moveTo(12f, 2.8f); HOUSE.lineTo(22f, 11.6f); HOUSE.lineTo(19.2f, 11.6f); HOUSE.lineTo(19.2f, 20.8f);
+        HOUSE.lineTo(14.4f, 20.8f); HOUSE.lineTo(14.4f, 14.8f); HOUSE.lineTo(9.6f, 14.8f); HOUSE.lineTo(9.6f, 20.8f);
+        HOUSE.lineTo(4.8f, 20.8f); HOUSE.lineTo(4.8f, 11.6f); HOUSE.lineTo(2f, 11.6f); HOUSE.close();
+        // Briefcase: handle ring (outer clockwise, hole anticlockwise) and body.
+        BRIEFCASE.addRoundRect(new RectF(8.2f, 3.6f, 15.8f, 9f), 1.8f, 1.8f, Path.Direction.CW);
+        BRIEFCASE.addRoundRect(new RectF(9.9f, 5.2f, 14.1f, 9f), 0.8f, 0.8f, Path.Direction.CCW);
+        BRIEFCASE.addRoundRect(new RectF(2.6f, 7.6f, 21.4f, 20.2f), 2.4f, 2.4f, Path.Direction.CW);
         // Speedometer.
         SPEEDO.addArc(new RectF(2.5f, 4f, 21.5f, 23f), 150, 240);
         SPEEDO.moveTo(12f, 13.5f); SPEEDO.lineTo(17f, 8.5f);

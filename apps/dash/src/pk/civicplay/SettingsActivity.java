@@ -207,6 +207,12 @@ public class SettingsActivity extends Activity {
         toggle("Speed unit", "mph", Cfg.mph(this), "mph", "km/h");
         cycle("Speed warning", "warn", new int[]{0, 60, 80, 100, 120, 140}, new String[]{"Off", "60 km/h", "80 km/h", "100 km/h", "120 km/h", "140 km/h"}, Cfg.warn(this));
         cycle("Speedometer range", "gaugeMax", new int[]{160, 200, 240}, new String[]{"0–160", "0–200", "0–240"}, Cfg.gaugeMax(this));
+        row("Home button goes to", destName(Cfg.homeDest(this), "Home"), Ui.TEXT2, new Runnable() {
+            @Override public void run() { editDest("Home button goes to", "homeDest", Cfg.homeDest(SettingsActivity.this), "Home"); }
+        });
+        row("Work button goes to", destName(Cfg.workDest(this), "Work"), Ui.TEXT2, new Runnable() {
+            @Override public void run() { editDest("Work button goes to", "workDest", Cfg.workDest(SettingsActivity.this), "Work"); }
+        });
         row("Map opens", appName(Cfg.navApp(this)), Ui.TEXT2, new Runnable() {
             @Override public void run() { pickApp("Map opens", "navPkg"); }
         });
@@ -272,6 +278,34 @@ public class SettingsActivity extends Activity {
         scroll.post(new Runnable() {
             @Override public void run() { scroll.scrollTo(0, Math.max(0, keep)); }
         });
+    }
+
+    private static String destName(String dest, String label) {
+        return label.equalsIgnoreCase(dest) ? "Your Google Maps " + label : dest;
+    }
+
+    /** Lets the owner type an address or place name, or go back to the place saved in Google Maps. */
+    private void editDest(String title, final String key, String current, final String label) {
+        final android.widget.EditText e = new android.widget.EditText(this);
+        e.setSingleLine(true);
+        e.setText(label.equalsIgnoreCase(current) ? "" : current);
+        e.setHint("Address or place name");
+        int pad = (int) (20 * s);
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(e);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(title)
+            .setMessage("Leave empty to use the " + label + " saved in your Google Maps.")
+            .setView(box)
+            .setPositiveButton("Save", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    String v = e.getText().toString().trim();
+                    Cfg.put(SettingsActivity.this, key, v.isEmpty() ? null : v);
+                    build();
+                }
+            })
+            .setNegativeButton("Cancel", null).show();
     }
 
     private String appName(String pkg) {

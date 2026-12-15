@@ -21,8 +21,9 @@ import java.util.Calendar;
 import java.util.List;
 
 /**
- * The dock along the driver's side: clock and signal at the top, recently used apps, and the button
- * that switches between the Dashboard and the app pages.
+ * The dock along the driver's side: clock and signal at the top, the Home, Work, YouTube and Netflix
+ * shortcuts (and recent apps, if switched on), and the button that switches between the Dashboard
+ * and the app pages.
  */
 final class Sidebar extends View implements Apps.Listener {
     private final Apps apps;
@@ -30,7 +31,18 @@ final class Sidebar extends View implements Apps.Listener {
     private final Paint bg = Ui.fill(Ui.SIDEBAR), line = Ui.fill(0x14FFFFFF), press = Ui.fill(0x40FFFFFF),
         glyph = Ui.fill(Ui.WHITE), btnBg = Ui.fill(0x1FFFFFFF), dot = Ui.fill(Ui.WHITE);
     private final TextPaint net = Ui.text(Ui.bold, 12, Ui.WHITE);
-    private final List<Apps.Entry> shown = new ArrayList<>();
+    /** One button in the dock. */
+    static final class Item {
+        static final int HOME = 0, WORK = 1, APP = 2;
+        final int kind;
+        final String label, pkg;
+        Apps.Entry entry;   // the installed app, if any
+        Item(int kind, String label, String pkg) { this.kind = kind; this.label = label; this.pkg = pkg; }
+    }
+
+    private final List<Item> shown = new ArrayList<>();
+    private final java.util.HashMap<String, Bitmap> badges = new java.util.HashMap<>();
+    private TextPaint itemLabel;
     private final List<RectF> slots = new ArrayList<>();
     private final RectF toggle = new RectF(), clockR = new RectF();
     boolean vertical = true;      // false: a bar along the bottom (portrait screens)
@@ -61,21 +73,66 @@ final class Sidebar extends View implements Apps.Listener {
         if (d != onDashboard) { onDashboard = d; invalidate(); }
     }
 
+    /** How many dock buttons fit. */
     private int slotCount() {
         float s = Ui.s;
-        if (!Cfg.dockApps(getContext())) return 0;
         if (vertical) {
-            float avail = getHeight() - 112 * s - 104 * s;
-            int n = (int) (avail / (iconSize() + 18 * s));
-            return Math.max(0, Math.min(4, n));
+            float avail = getHeight() - 100 * s - 100 * s;
+            return Math.max(0, Math.min(6, (int) (avail / pitch())));
         }
-        float avail = getWidth() - 200 * s - 100 * s;
-        return Math.max(0, Math.min(6, (int) (avail / (iconSize() + 22 * s))));
+        float avail = getWidth() - 160 * s - 100 * s;
+        return Math.max(0, Math.min(8, (int) (avail / pitch())));
     }
 
     private float iconSize() {
         float s = Ui.s;
-        return vertical ? Math.min(getWidth() - 30 * s, 72 * s) : Math.min(getHeight() - 26 * s, 72 * s);
+        return vertical ? Math.min(getWidth() - 34 * s, 58 * s) : Math.min(getHeight() - 40 * s, 58 * s);
+    }
+
+    /** Space one button takes: icon, label and gap. */
+    private float pitch() { return iconSize() + 32 * Ui.s; }
+
+    private void rebuildItems(int n) {
+        shown.clear();
+        Item[] fixed = {new Item(Item.HOME, "Home", null), new Item(Item.WORK, "Work", null),
+            new Item(Item.APP, "YouTube", Cfg.YOUTUBE), new Item(Item.APP, "Netflix", Cfg.NETFLIX)};
+        for (Item it : fixed) {
+            if (shown.size() >= n) break;
+            if (it.pkg != null) it.entry = apps.findPackage(it.pkg);
+            shown.add(it);
+        }
+        if (Cfg.dockApps(getContext())) {
+            for (Apps.Entry e : apps.recents(n)) {
+                if (shown.size() >= n) break;
+                if (Cfg.YOUTUBE.equals(e.pkg) || Cfg.NETFLIX.equals(e.pkg)) continue;
+                Item it = new Item(Item.APP, e.label, e.pkg);
+                it.entry = e;
+                shown.add(it);
+            }
+        }
+    }
+
+    /** Home and Work badges, and stand-ins for YouTube or Netflix if they are not installed. */
+    private Bitmap badge(Item it, int size) {
+        String key = it.kind + ":" + it.pkg + "@" + size;
+        Bitmap b = badges.get(key);
+        if (b != null) return b;
+        int c1, c2, fg;
+        android.graphics.Path g;
+        if (it.kind == Item.HOME) { c1 = 0xFF5AB0FF; c2 = 0xFF0A63D6; g = Glyph.HOUSE; fg = Ui.WHITE; }
+        else if (it.kind == Item.WORK) { c1 = 0xFFFFB648; c2 = 0xFFE07400; g = Glyph.BRIEFCASE; fg = Ui.WHITE; }
+        else if (Cfg.YOUTUBE.equals(it.pkg)) { c1 = 0xFFFF4D4D; c2 = 0xFFD10000; g = Glyph.PLAY; fg = Ui.WHITE; }
+        else { c1 = 0xFF2A2A2E; c2 = 0xFF0A0A0B; g = Glyph.PLAY; fg = 0xFFE50914; }
+        b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas bc = new Canvas(b);
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new android.graphics.LinearGradient(0, 0, 0, size, c1, c2, android.graphics.Shader.TileMode.CLAMP));
+        bc.drawPath(Ui.squircle(0, 0, size), p);
+        Paint gp = new Paint(Paint.ANTI_ALIAS_FLAG);
+        gp.setColor(fg);
+        Glyph.center(bc, g, size / 2f, size / 2f, size * 0.56f, gp);
+        badges.put(key, b);
+        return b;
     }
 
     private void refreshNetwork() {
@@ -143,31 +200,33 @@ final class Sidebar extends View implements Apps.Listener {
             Glyph.center(c, Glyph.LOCATION, cx, sy, gs * 0.82f, glyph);
         }
 
-        // Recent apps.
+        // Shortcuts.
         int n = slotCount();
         if (recentsDirty || n != recentsFor) {
             recentsDirty = false;
             recentsFor = n;
-            shown.clear();
-            shown.addAll(apps.recents(n));
+            rebuildItems(n);
         }
+        if (itemLabel == null || itemLabel.getTextSize() != 12 * s) itemLabel = Ui.text(Ui.medium, 12 * s, 0xB3FFFFFF);
         while (slots.size() < shown.size()) slots.add(new RectF());
-        float is = iconSize();
+        float is = iconSize(), pt = pitch();
+        int size = Math.round(is);
         for (int i = 0; i < shown.size(); i++) {
             RectF r = slots.get(i);
             if (vertical) {
-                float top = 108 * s + i * (is + 18 * s);
+                float top = 100 * s + i * pt;
                 r.set(w / 2f - is / 2f, top, w / 2f + is / 2f, top + is);
             } else {
-                float left = 180 * s + i * (is + 22 * s);
-                r.set(left, h / 2f - is / 2f, left + is, h / 2f + is / 2f);
+                float left = 160 * s + i * pt;
+                r.set(left, 8 * s, left + is, 8 * s + is);
             }
-            Apps.Entry e = shown.get(i);
-            Bitmap b = apps.icon(e, Math.round(is));
+            Item it = shown.get(i);
+            Bitmap b = it.entry != null ? apps.icon(it.entry, size) : badge(it, size);
             if (b != null) c.drawBitmap(b, r.left, r.top, null);
             else c.drawPath(Ui.squircle(r.left, r.top, is), btnBg);
             if (pressed == i) c.drawPath(Ui.squircle(r.left, r.top, is), press);
-            if (nowPlayingPkg != null && nowPlayingPkg.equals(e.pkg)) {
+            Ui.drawCentered(c, it.label, r.centerX(), r.bottom + 12 * s, itemLabel, pt - 4 * s);
+            if (nowPlayingPkg != null && nowPlayingPkg.equals(it.pkg)) {
                 float d = 3.2f * s;
                 if (vertical) c.drawCircle(edgeOnLeft ? r.right + 8 * s : r.left - 8 * s, r.centerY(), d, dot);
                 else c.drawCircle(r.centerX(), r.bottom + 7 * s, d, dot);
@@ -228,7 +287,13 @@ final class Sidebar extends View implements Apps.Listener {
                 if (!(getContext() instanceof Launcher)) return true;
                 Launcher l = (Launcher) getContext();
                 if (p == -1) l.toggleDashboard();
-                else if (p >= 0 && p < shown.size()) l.launch(shown.get(p), this, slots.get(p));
+                else if (p >= 0 && p < shown.size()) {
+                    Item it = shown.get(p);
+                    if (it.kind == Item.HOME) l.navigate(Cfg.homeDest(getContext()), "Home");
+                    else if (it.kind == Item.WORK) l.navigate(Cfg.workDest(getContext()), "Work");
+                    else if (it.entry != null) l.launch(it.entry, this, slots.get(p));
+                    else l.openOrInstall(it.pkg, it.label);
+                }
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 removeCallbacks(longPress);

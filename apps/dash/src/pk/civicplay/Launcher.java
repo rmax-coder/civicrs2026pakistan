@@ -407,6 +407,27 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         } catch (Throwable t) { return false; }
     }
 
+    /**
+     * Starts Google Maps turn-by-turn navigation. "Home" and "Work" are the places saved in Google
+     * Maps; any other text is searched like an address or place name.
+     */
+    void navigate(String dest, String what) {
+        if (dest == null || dest.trim().isEmpty()) dest = what;
+        Intent nav = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(dest.trim()) + "&mode=d"))
+            .setPackage(Cfg.MAPS);
+        if (tryStart(nav)) return;
+        if (tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(dest.trim()))))) return;
+        toast("Google Maps is needed to navigate " + what.toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** Opens an app, or its Play Store page if it is not installed. */
+    void openOrInstall(String pkg, String label) {
+        if (openPackage(pkg)) return;
+        toast(label + " is not installed: opening the Play Store");
+        if (tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)))) return;
+        tryStart(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + pkg)));
+    }
+
     void openNav() {
         String p = Cfg.navApp(this);
         if (openPackage(p)) return;
