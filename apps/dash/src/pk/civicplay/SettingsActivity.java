@@ -223,6 +223,42 @@ public class SettingsActivity extends Activity {
             @Override public void run() { nav.resetTrip(); build(); }
         });
 
+        header("Hey Claude");
+        final String key = Cfg.claudeKey(this);
+        final boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        final boolean overlay = Settings.canDrawOverlays(this);
+        boolean on = Cfg.claudeOn(this);
+        String state = !on ? "Off" : key == null ? "Needs API key" : !mic ? "Needs microphone" : "Listening";
+        row("Hey Claude", state, on && key != null && mic ? Ui.GREEN : Ui.TEXT2, new Runnable() {
+            @Override public void run() {
+                boolean nowOn = !Cfg.claudeOn(SettingsActivity.this);
+                Cfg.put(SettingsActivity.this, "claudeOn", nowOn);
+                if (nowOn && Cfg.claudeKey(SettingsActivity.this) == null) editKey();
+                else if (nowOn && !mic) requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 9);
+                VoiceService.sync(SettingsActivity.this);
+                build();
+            }
+        });
+        row("API key", key == null ? "Not set" : "•••• " + key.substring(Math.max(0, key.length() - 4)),
+            key == null ? Ui.ORANGE : Ui.TEXT2, new Runnable() {
+            @Override public void run() { editKey(); }
+        });
+        row("Microphone", mic ? "Allowed" : "Not allowed", mic ? Ui.GREEN : Ui.ORANGE, mic ? null : new Runnable() {
+            @Override public void run() { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 9); }
+        });
+        row("Answers on screen, open apps", overlay ? "Allowed" : "Not allowed", overlay ? Ui.GREEN : Ui.ORANGE, new Runnable() {
+            @Override public void run() {
+                if (!startSafe(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + getPackageName()))))
+                    toast("Over adb: appops set " + getPackageName() + " SYSTEM_ALERT_WINDOW allow");
+            }
+        });
+        row("Try it", "Ask Claude now", Ui.BLUE, key == null || !mic ? null : new Runnable() {
+            @Override public void run() { VoiceService.test(SettingsActivity.this); finish(); }
+        });
+        note("Say \"Hey Claude\", wait for the beep, then speak in Urdu. Claude can answer questions, search the web, start "
+            + "navigation (\"ghar le chalo\") and open YouTube or Netflix. Uses your Anthropic API key: each question costs "
+            + "about one to three US cents, billed to your Anthropic account. Listening pauses during phone calls.");
+
         header("Appearance");
         cycle("Wallpaper", "wall", new int[]{0, 1, 2, 3, 4, 5}, Wallpaper.NAMES, Cfg.wallpaper(this));
         toggle("Dock side", "driverRight", Cfg.driverRight(this), "Right (driver)", "Left");
@@ -278,6 +314,41 @@ public class SettingsActivity extends Activity {
         scroll.post(new Runnable() {
             @Override public void run() { scroll.scrollTo(0, Math.max(0, keep)); }
         });
+    }
+
+    /** The Anthropic API key: typed on the unit, kept only in CivicPlay's private storage. */
+    private void editKey() {
+        final android.widget.EditText e = new android.widget.EditText(this);
+        e.setSingleLine(true);
+        e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        e.setHint("sk-ant-...");
+        int pad = (int) (20 * s);
+        FrameLayout box = new FrameLayout(this);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(e);
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Claude API key")
+            .setMessage("Create one at console.anthropic.com > API keys. It stays on this unit.")
+            .setView(box)
+            .setPositiveButton("Save", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    String v = e.getText().toString().trim();
+                    if (v.isEmpty()) return;
+                    Cfg.put(SettingsActivity.this, "claudeKey", v);
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 9);
+                    VoiceService.sync(SettingsActivity.this);
+                    build();
+                }
+            })
+            .setNeutralButton("Remove", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    Cfg.put(SettingsActivity.this, "claudeKey", null);
+                    VoiceService.sync(SettingsActivity.this);
+                    build();
+                }
+            })
+            .setNegativeButton("Cancel", null).show();
     }
 
     private static String destName(String dest, String label) {
@@ -407,6 +478,7 @@ public class SettingsActivity extends Activity {
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
         super.onRequestPermissionsResult(req, p, r);
         if (Nav.get(this).permitted()) Nav.get(this).start();
+        VoiceService.sync(this);
         build();
     }
 }

@@ -44,6 +44,8 @@ $A shell pm grant $PKG android.permission.WRITE_SECURE_SETTINGS
 $A shell cmd appops set $PKG AUTO_REVOKE_PERMISSIONS_IF_UNUSED ignore 2>/dev/null
 $A shell cmd notification allow_listener $PKG/$PKG.MediaListener
 $A shell cmd deviceidle whitelist +$PKG >/dev/null
+$A shell pm grant $PKG android.permission.RECORD_AUDIO                      # "Hey Claude"
+$A shell appops set $PKG SYSTEM_ALERT_WINDOW allow                           # Claude's answers on screen, opening Maps
 
 echo "Home screen"
 $A shell cmd package set-home-activity $PKG/.Launcher >/dev/null

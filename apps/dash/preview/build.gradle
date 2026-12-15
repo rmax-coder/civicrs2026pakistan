@@ -8,9 +8,12 @@ java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaV
 sourceSets { main { java { srcDirs = [appSrc] } } }
 dependencies {
     compileOnly files(androidJar)
+    compileOnly fileTree(dir: 'libs/main', include: ['*.jar'])      // Vosk + JNA (from the build's AARs)
+    testRuntimeOnly fileTree(dir: 'libs/main', include: ['*.jar'])
     testCompileOnly files(androidJar)
     testRuntimeOnly files(androidJar)
     testImplementation fileTree(dir: 'libs', include: ['*.jar'])
+    testCompileOnly fileTree(dir: 'libs/main', include: ['*.jar'])
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.18.1'
 }

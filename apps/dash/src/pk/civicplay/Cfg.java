@@ -34,6 +34,10 @@ final class Cfg {
     static String workDest(Context c) { return p(c).getString("workDest", "Work"); }
     static final String YOUTUBE = "com.google.android.youtube", NETFLIX = "com.netflix.mediaclient";
 
+    /** "Hey Claude": on/off and the owner's Anthropic API key (stored only on the unit). */
+    static boolean claudeOn(Context c) { return p(c).getBoolean("claudeOn", true); }
+    static String claudeKey(Context c) { return p(c).getString("claudeKey", null); }
+
     /** Recently used apps in the dock. Off by default: the dock is just the clock, status and Home button. */
     static boolean dockApps(Context c) { return p(c).getBoolean("dockApps", false); }
 

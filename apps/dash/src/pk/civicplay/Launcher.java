@@ -99,6 +99,7 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         applyImmersive();
         nav.start();
         media.attach();
+        VoiceService.sync(this);
         Ticker.I.setActive(true);
         dashboard.setResumed(true);
         root.sidebar.invalidate();

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pk.civicplay"
-    android:versionCode="5" android:versionName="1.2.0">
+    android:versionCode="6" android:versionName="1.3.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
 
     <!-- Map tiles -->
@@ -13,6 +13,12 @@
     <!-- A Home screen lists every app -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- "Hey Claude": the microphone, a foreground service to keep listening, and (optional) the overlay
+         that shows answers over other apps and lets Claude open Maps or YouTube from the background -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <!-- Optional, granted only over adb: lets the app restore its own notification access if the firmware clears it -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
 
@@ -41,6 +47,9 @@
         <activity android:name=".SettingsActivity" android:exported="false" android:label="CivicPlay Settings"
             android:theme="@style/Settings" android:taskAffinity="pk.civicplay.settings" android:excludeFromRecents="true"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"/>
+
+        <service android:name=".VoiceService" android:exported="false" android:process=":voice"
+            android:foregroundServiceType="microphone"/>
 
         <service android:name=".MediaListener" android:exported="true" android:label="CivicPlay Now Playing"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">

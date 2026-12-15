@@ -12,5 +12,13 @@ for a in "androidx/test/monitor/1.8.0/monitor-1.8.0" "androidx/test/espresso/esp
   t=$(mktemp -d); curl -sSfL -o "$t/x.aar" "https://dl.google.com/dl/android/maven2/$a.aar"
   (cd "$t" && unzip -q x.aar classes.jar) && mv "$t/classes.jar" "$j"; rm -rf "$t"
 done
+# The app's own Vosk and JNA classes (compile-time only here).
+mkdir -p "$D/libs/main"
+for a in "com/alphacephei/vosk-android/0.3.75/vosk-android-0.3.75" "net/java/dev/jna/jna/5.13.0/jna-5.13.0"; do
+  j="$D/libs/main/$(basename $a).jar"
+  [ -f "$j" ] && continue
+  t=$(mktemp -d); curl -sSfL -o "$t/x.aar" "${MAVEN:-https://repo1.maven.org/maven2}/$a.aar"
+  (cd "$t" && unzip -q x.aar classes.jar) && mv "$t/classes.jar" "$j"; rm -rf "$t"
+done
 cd "$D" && gradle test --no-daemon -Dpreview.out="$OUT"
 ls "$OUT"

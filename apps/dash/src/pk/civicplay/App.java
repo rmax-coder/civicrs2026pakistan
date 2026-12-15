@@ -24,6 +24,10 @@ public class App extends Application {
         super.onCreate();
         I = this;
         prefs = getSharedPreferences("civicplay", 0);
+        Ui.initFonts(this);
+        // Only the Home screen's own crashes count towards its safe mode, not the ":voice" process.
+        String proc = android.os.Build.VERSION.SDK_INT >= 28 ? getProcessName() : getPackageName();
+        if (proc != null && proc.endsWith(":voice")) return;
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override public void uncaughtException(Thread t, Throwable e) {
@@ -31,7 +35,6 @@ public class App extends Application {
                 if (prev != null) prev.uncaughtException(t, e);
             }
         });
-        Ui.initFonts(this);
     }
 
     static SharedPreferences prefs(Context c) {

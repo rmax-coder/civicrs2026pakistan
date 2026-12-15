@@ -32,6 +32,32 @@ Gulberg, Lahore.
 | **App pages** | Swipe left. Squircle icons in a 5 × 2 grid on a 1280 × 720 screen. Long-press an icon to move it, hide it, or open App Info |
 | **Settings** | The **CivicPlay** icon on the app pages, or long-press the clock |
 
+### Hey Claude
+
+Say **"Hey Claude"**, wait for the beep, and ask in **Urdu**. Claude answers out loud in Urdu. It can
+search the web (weather, news, cricket scores, prices, opening hours), start Google Maps navigation
+("mujhe ghar le chalo" goes to the Home saved in your Google Maps; Work too), and open YouTube,
+Netflix, YouTube Music or Maps. A pill at the top of the screen shows what it heard and its answer.
+
+- **Set up once:** CivicPlay settings (long-press the clock) > Hey Claude > **API key**: create a key
+  at console.anthropic.com > API keys and type it on the unit. Allow the microphone, and allow
+  "Answers on screen, open apps" (Android's "display over other apps"). `lock-in.sh` grants both.
+- **Cost:** about one to three US cents per question, billed to your Anthropic account (model
+  Claude Opus 5.5 at low effort; questions that search the web cost more). A Claude app
+  subscription does not cover it.
+- **How it works:** the wake phrase is spotted offline on the unit (Vosk, small English model, in its
+  own process so it cannot slow the Home screen). Near misses like "hey cloud" or "hey clara" are
+  matched to decoy phrases and ignored. Listening pauses in phone calls and while another app uses the
+  microphone. After the beep, Google's speech recognition takes the Urdu question; other audio
+  pauses while you speak and ducks while Claude answers. A follow-up within five minutes continues the
+  same conversation.
+- **Voice:** if the unit has no Urdu text-to-speech voice, Claude answers in Devanagari through the
+  Hindi voice, which sounds the same when spoken. Install "Speech Services by Google" voice data for
+  Urdu to get the Urdu voice.
+- **Checked off the car:** the wake phrase was detected in 16 of 18 synthetic recordings with road
+  noise, with no false triggers on 84 near-miss phrases; the request format and the navigation tool
+  loop were tested against a fake API server. Not yet checked with your voice in the car.
+
 ### How the speed is "live"
 
 The GPS chip reports a position a few times a second at most (often once). The speed card and the map
