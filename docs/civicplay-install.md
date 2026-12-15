@@ -63,6 +63,10 @@ adb shell cmd package set-home-activity pk.civicplay/.Launcher
 adb shell pm grant pk.civicplay android.permission.WRITE_SECURE_SETTINGS
 ```
 
+On a Mac, if `adb connect` says "No route to host" although the unit answers `ping`, restart the
+adb server from the terminal you are using (`adb kill-server && adb start-server`): a server started
+earlier by another app may lack macOS Local Network permission.
+
 ## First start
 
 Open **CivicPlay** from the app drawer. It walks you through three things:
@@ -144,8 +148,14 @@ settings and saved map go with it).
 
 ## Known limits
 
-- Tested off the car only: every screen was rendered with the real code on a simulated Android 11,
-  1280 × 720, but not yet on the unit itself. Report anything odd with a photo.
+- Installed and checked on the car on 15 December 2026 (BWIC Yato1 B100, `V1.28.00_260401`, Android
+  11, 1280 × 720 at density 320), over adb from a Mac on the same iPhone hotspot: the Dashboard, the
+  live map (GPS at 1 fix per second, 22–25 satellites), Now Playing from YouTube Music with artwork,
+  and the app pages all work, and Voice Key's button service kept running after CivicPlay became the
+  Home app. Not yet checked: a real button press, a drive, and a cold start.
+- On that unit the Home app before CivicPlay was an earlier launcher, `dev.civicdash/.Dash`, not
+  Voice Key. To go back to it: `adb shell cmd package set-home-activity dev.civicdash/.Dash`.
+- Parked, GPS noise can record a top speed of 1–2 km/h. Long-press the speed card to reset it.
 - Song names need the player to publish a media session. If the unit's own Bluetooth-music app does
   not, the card shows "Not Playing", but its play / next / previous buttons still work: they become
   media keys, like the steering wheel's.
