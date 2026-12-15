@@ -10,6 +10,11 @@ Two things an aftermarket Android head unit could already do but shipped without
 3. **A CarPlay watchdog** that notices when the unit fails to hand the USB port to the phone and
    restarts it once, by itself.
 
+Also here: **CivicPlay**, a CarPlay-style Home screen for the unit. A dock on the driver's side, a
+Dashboard with a live moving map, the song that is playing and the GPS speed redrawn 60 times a
+second, and pages of app icons. It leaves the steering-wheel buttons as they are. Source in
+`apps/dash`, install guide in [docs/civicplay-install.md](docs/civicplay-install.md).
+
 Worked out on a **2023 Honda Civic RS Turbo** fitted with a **BWIC "Yato1 B100"** head unit (Autochips AC8257, Android 9, `OS_Yato1_B100_01_V2.00.23`).
 The debloat, launcher, icons and widgets for the same unit are in
 [clean-your-headunit-skill](https://github.com/ahmadbilaldev/clean-your-headunit-skill). Do that first:

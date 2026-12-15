@@ -1,0 +1,47 @@
+package pk.civicplay;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/** User settings, all stored in one preferences file. */
+final class Cfg {
+    private Cfg() { }
+
+    static final String MAPS = "com.google.android.apps.maps";
+    static final String YT_MUSIC = "com.google.android.apps.youtube.music";
+
+    static SharedPreferences p(Context c) { return App.prefs(c); }
+
+    /** 0 = follow sunrise and sunset, 1 = always dark, 2 = always light. */
+    static int mapStyle(Context c) { return p(c).getInt("mapStyle", 0); }
+    static boolean northUp(Context c) { return p(c).getBoolean("northUp", false); }
+    /** 0 = normal map text, 1 = large. */
+    static int mapText(Context c) { return p(c).getInt("mapText", 0); }
+    static boolean mph(Context c) { return p(c).getBoolean("mph", false); }
+    /** Speed warning in km/h, 0 = off. */
+    static int warn(Context c) { return p(c).getInt("warn", 0); }
+    /** 0 = system, 1 = 12-hour, 2 = 24-hour. */
+    static int clock(Context c) { return p(c).getInt("clock", 0); }
+    static int wallpaper(Context c) { return p(c).getInt("wall", 0); }
+    static boolean immersive(Context c) { return p(c).getBoolean("immersive", true); }
+    /** Driver side. Pakistan drives on the left, so the driver sits on the right: the dock goes there by default. */
+    static boolean driverRight(Context c) { return p(c).getBoolean("driverRight", true); }
+    static String navApp(Context c) { return p(c).getString("navPkg", MAPS); }
+    static String musicApp(Context c) { return p(c).getString("musicPkg", YT_MUSIC); }
+    static int gaugeMax(Context c) { return p(c).getInt("gaugeMax", 200); }
+
+    /** Changes every time a setting is saved, so screens know to refresh. */
+    static int version(Context c) { return p(c).getInt("ver", 0); }
+
+    static void put(Context c, String key, Object v) {
+        SharedPreferences.Editor e = p(c).edit();
+        if (v instanceof Boolean) e.putBoolean(key, (Boolean) v);
+        else if (v instanceof Integer) e.putInt(key, (Integer) v);
+        else if (v instanceof Float) e.putFloat(key, (Float) v);
+        else if (v instanceof Long) e.putLong(key, (Long) v);
+        else if (v == null) e.remove(key);
+        else e.putString(key, v.toString());
+        e.putInt("ver", p(c).getInt("ver", 0) + 1);
+        e.apply();
+    }
+}

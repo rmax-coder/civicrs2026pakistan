@@ -1,0 +1,28 @@
+// Renders CivicPlay's real views on a simulated Android 11 (Robolectric, native graphics) to PNGs.
+// Run ./render.sh <out-dir>. Not part of the APK.
+plugins { id 'java' }
+repositories { google(); maven { url 'https://maven-central.storage-download.googleapis.com/maven2' }; mavenCentral() }
+def androidJar = System.getenv('ANDROID_HOME') + '/platforms/android-34/android.jar'
+def appSrc = file('../src')
+java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+sourceSets { main { java { srcDirs = [appSrc] } } }
+dependencies {
+    compileOnly files(androidJar)
+    testCompileOnly files(androidJar)
+    testRuntimeOnly files(androidJar)
+    testImplementation fileTree(dir: 'libs', include: ['*.jar'])
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
+}
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-nowarn', '-Xlint:none'] ; options.encoding = 'UTF-8' }
+test {
+    systemProperty 'preview.out', System.getProperty('preview.out') ?: "${buildDir}/shots"
+    systemProperty 'preview.fonts', file('../assets/fonts').absolutePath
+    systemProperty 'robolectric.graphicsMode', 'NATIVE'
+    systemProperty 'robolectric.offline', 'false'
+    systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2'
+    systemProperty 'robolectric.dependency.repo.id', 'gcs-central'
+    maxHeapSize = '3g'
+    outputs.upToDateWhen { false }
+    testLogging { events 'passed', 'failed', 'standardError'; exceptionFormat 'full'; showStandardStreams = true }
+}

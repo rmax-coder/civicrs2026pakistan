@@ -1,0 +1,87 @@
+package pk.civicplay;
+
+import android.app.Application;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Log;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.io.PrintWriter;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+
+/** Process-wide state: preferences, the main-thread handler and the crash guard. */
+public class App extends Application {
+    static App I;
+    static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private SharedPreferences prefs;
+
+    @Override public void onCreate() {
+        super.onCreate();
+        I = this;
+        prefs = getSharedPreferences("civicplay", 0);
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override public void uncaughtException(Thread t, Throwable e) {
+                try { recordCrash(App.this, e); } catch (Throwable ignored) { }
+                if (prev != null) prev.uncaughtException(t, e);
+            }
+        });
+        Ui.initFonts(this);
+    }
+
+    static SharedPreferences prefs(Context c) {
+        if (I != null && I.prefs != null) return I.prefs;
+        return c.getApplicationContext().getSharedPreferences("civicplay", 0);
+    }
+
+    // ---- Crash guard -----------------------------------------------------------------------------
+    // This app is the car's Home screen. If it ever crashes over and over, the launcher shows a plain
+    // safe screen with a way out (the original launcher and Android settings) instead of a loop.
+
+    static final long CRASH_WINDOW_MS = 3 * 60 * 1000;
+    static final int CRASH_LIMIT = 3;
+
+    static void recordCrash(Context c, Throwable e) {
+        SharedPreferences p = prefs(c);
+        String list = p.getString("crashes", "");
+        long now = System.currentTimeMillis();
+        StringBuilder kept = new StringBuilder();
+        for (String s : list.split(",")) {
+            try {
+                long t = Long.parseLong(s.trim());
+                if (now - t < CRASH_WINDOW_MS && t <= now) kept.append(t).append(',');
+            } catch (NumberFormatException ignored) { }
+        }
+        kept.append(now);
+        p.edit().putString("crashes", kept.toString()).commit();
+        try {
+            File f = new File(c.getFilesDir(), "crash.txt");
+            if (f.length() > 100000) f.delete();
+            PrintWriter w = new PrintWriter(new FileWriter(f, true));
+            w.println("---- " + new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()));
+            e.printStackTrace(w);
+            w.close();
+        } catch (Throwable ignored) { }
+        Log.e(Ui.TAG, "crash", e);
+    }
+
+    static boolean crashLoop(Context c) {
+        String list = prefs(c).getString("crashes", "");
+        long now = System.currentTimeMillis();
+        int n = 0;
+        for (String s : list.split(",")) {
+            try {
+                long t = Long.parseLong(s.trim());
+                if (now - t < CRASH_WINDOW_MS && t <= now) n++;
+            } catch (NumberFormatException ignored) { }
+        }
+        return n >= CRASH_LIMIT;
+    }
+
+    static void clearCrashes(Context c) { prefs(c).edit().remove("crashes").commit(); }
+}

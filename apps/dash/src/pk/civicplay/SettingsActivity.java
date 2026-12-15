@@ -1,0 +1,376 @@
+package pk.civicplay;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.role.RoleManager;
+import android.content.ComponentName;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** CivicPlay settings, laid out like a grouped settings list on a car screen. */
+public class SettingsActivity extends Activity {
+    private LinearLayout list;
+    private ScrollView scroll;
+    private float s;
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        requestWindowFeature(Window.FEATURE_NO_TITLE);
+        Ui.initFonts(this);
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        s = Ui.scaleFor(dm.widthPixels, dm.heightPixels);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(0xFF000000);
+        scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        int side = (int) (28 * s);
+        list.setPadding(side, (int) (20 * s), side, (int) (40 * s));
+        scroll.addView(list, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int maxW = (int) Math.min(dm.widthPixels, 900 * s);
+        frame.addView(scroll, new FrameLayout.LayoutParams(maxW, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL));
+        setContentView(frame);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        build();
+    }
+
+    // ---- Building blocks -------------------------------------------------------------------------
+
+    private TextView text(String t, float size, Typeface tf, int color) {
+        TextView v = new TextView(this);
+        v.setText(t);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * s);
+        v.setTypeface(tf);
+        v.setTextColor(color);
+        v.setSingleLine(false);
+        return v;
+    }
+
+    private LinearLayout group;
+
+    private void header(String title) {
+        TextView t = text(title.toUpperCase(Locale.ROOT), 14, Ui.semibold, 0x8CEBEBF5);
+        t.setLetterSpacing(0.06f);
+        t.setPadding((int) (18 * s), (int) (26 * s), 0, (int) (8 * s));
+        list.addView(t);
+        group = new LinearLayout(this);
+        group.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Ui.CARD_SOLID);
+        bg.setCornerRadius(16 * s);
+        group.setBackground(bg);
+        group.setClipToOutline(true);
+        list.addView(group, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private TextView row(String title, String value, int valueColor, final Runnable onTap) {
+        if (group.getChildCount() > 0) {
+            View d = new View(this);
+            d.setBackgroundColor(0x26FFFFFF);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, (int) (0.8f * s)));
+            lp.leftMargin = (int) (20 * s);
+            group.addView(d, lp);
+        }
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight((int) (64 * s));
+        r.setPadding((int) (20 * s), (int) (10 * s), (int) (16 * s), (int) (10 * s));
+        TextView t = text(title, 19, Ui.medium, Ui.WHITE);
+        r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView v = text(value == null ? "" : value, 18, Ui.regular, valueColor);
+        v.setGravity(Gravity.END);
+        v.setPadding((int) (12 * s), 0, (int) (6 * s), 0);
+        r.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (onTap != null) {
+            TextView ch = text("›", 28, Ui.regular, 0x4DEBEBF5);
+            r.addView(ch);
+            r.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, new ColorDrawable(0xFFFFFFFF)));
+            r.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View view) { onTap.run(); }
+            });
+        }
+        group.addView(r, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return v;
+    }
+
+    private void note(String t) {
+        TextView v = text(t, 14.5f, Ui.regular, 0x8CEBEBF5);
+        v.setPadding((int) (18 * s), (int) (8 * s), (int) (18 * s), 0);
+        list.addView(v);
+    }
+
+    /** A row that cycles through choices on each tap. */
+    private void cycle(String title, final String key, final int[] values, final String[] names, int current) {
+        int idx = 0;
+        for (int i = 0; i < values.length; i++) if (values[i] == current) idx = i;
+        final int next = (idx + 1) % values.length;
+        row(title, names[idx], Ui.TEXT2, new Runnable() {
+            @Override public void run() { Cfg.put(SettingsActivity.this, key, values[next]); build(); }
+        });
+    }
+
+    private void toggle(String title, final String key, final boolean value, String on, String off) {
+        row(title, value ? on : off, Ui.TEXT2, new Runnable() {
+            @Override public void run() { Cfg.put(SettingsActivity.this, key, !value); build(); }
+        });
+    }
+
+    // ---- Content ---------------------------------------------------------------------------------
+
+    private void build() {
+        int y = scroll.getScrollY();
+        list.removeAllViews();
+        TextView title = text("CivicPlay", 34, Ui.bold, Ui.WHITE);
+        title.setPadding((int) (18 * s), (int) (10 * s), 0, 0);
+        list.addView(title);
+
+        final Nav nav = Nav.get(this);
+        final Media media = Media.get(this);
+
+        header("Status");
+        boolean home = isDefaultHome();
+        row("Home screen", home ? "CivicPlay" : "Not set", home ? Ui.GREEN : Ui.ORANGE, new Runnable() {
+            @Override public void run() { chooseHome(); }
+        });
+        boolean loc = nav.permitted();
+        row("Location", loc ? (nav.gpsOn() ? "Allowed" : "Allowed, GPS off") : "Not allowed", loc ? Ui.GREEN : Ui.ORANGE, new Runnable() {
+            @Override public void run() {
+                if (nav.permitted()) startSafe(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS));
+                else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, 7);
+            }
+        });
+        boolean acc = media.access();
+        row("Now Playing access", acc ? "On" : "Off", acc ? Ui.GREEN : Ui.ORANGE, new Runnable() {
+            @Override public void run() { openNotificationAccess(); }
+        });
+        String btn;
+        int btnColor;
+        if (!Buttons.installed(this)) { btn = "Voice Key not installed"; btnColor = Ui.TEXT2; }
+        else {
+            Boolean running = MediaListener.hasNotificationFrom(Buttons.PKG);
+            if (Boolean.TRUE.equals(running)) { btn = "Working"; btnColor = Ui.GREEN; }
+            else if (Boolean.FALSE.equals(running)) { btn = "Not running, tap to start"; btnColor = Ui.ORANGE; }
+            else { btn = "Voice Key installed"; btnColor = Ui.TEXT2; }
+        }
+        row("Steering-wheel buttons", btn, btnColor, Buttons.installed(this) ? new Runnable() {
+            @Override public void run() {
+                Buttons.startActivity(SettingsActivity.this);
+                toast("Voice Key started");
+            }
+        } : null);
+        String gps;
+        boolean live = nav.hasFix && SystemClock.elapsedRealtimeNanos() - nav.lastGpsNanos < 4_000_000_000L;
+        if (live) gps = nav.satsUsed + " satellites · " + Math.max(1, Math.round(nav.rateHz)) + " fixes/s · ±" + Math.round(nav.fixAccuracy) + " m";
+        else gps = nav.satsSeen > 0 ? "Searching (" + nav.satsSeen + " seen)" : "No fix yet";
+        row("GPS", gps, Ui.TEXT2, null);
+
+        header("Dashboard");
+        cycle("Map appearance", "mapStyle", new int[]{0, 1, 2}, new String[]{"Automatic", "Dark", "Light"}, Cfg.mapStyle(this));
+        toggle("Map direction", "northUp", Cfg.northUp(this), "North up", "Direction of travel");
+        cycle("Map text", "mapText", new int[]{0, 1}, new String[]{"Normal", "Large"}, Cfg.mapText(this));
+        toggle("Speed unit", "mph", Cfg.mph(this), "mph", "km/h");
+        cycle("Speed warning", "warn", new int[]{0, 60, 80, 100, 120, 140}, new String[]{"Off", "60 km/h", "80 km/h", "100 km/h", "120 km/h", "140 km/h"}, Cfg.warn(this));
+        cycle("Speedometer range", "gaugeMax", new int[]{160, 200, 240}, new String[]{"0–160", "0–200", "0–240"}, Cfg.gaugeMax(this));
+        row("Map opens", appName(Cfg.navApp(this)), Ui.TEXT2, new Runnable() {
+            @Override public void run() { pickApp("Map opens", "navPkg"); }
+        });
+        row("Music app", appName(Cfg.musicApp(this)), Ui.TEXT2, new Runnable() {
+            @Override public void run() { pickApp("Music app", "musicPkg"); }
+        });
+        row("Reset trip", String.format(Locale.US, "%.1f km", nav.tripMeters / 1000.0), Ui.TEXT2, new Runnable() {
+            @Override public void run() { nav.resetTrip(); build(); }
+        });
+
+        header("Appearance");
+        cycle("Wallpaper", "wall", new int[]{0, 1, 2, 3, 4, 5}, Wallpaper.NAMES, Cfg.wallpaper(this));
+        toggle("Dock side", "driverRight", Cfg.driverRight(this), "Right (driver)", "Left");
+        cycle("Clock", "clock", new int[]{0, 1, 2}, new String[]{"System", "12-hour", "24-hour"}, Cfg.clock(this));
+        toggle("Full screen", "immersive", Cfg.immersive(this), "On", "Off");
+
+        header("Apps");
+        final Apps apps = Apps.get(this);
+        int hiddenCount = 0;
+        Set<String> hidden = apps.hidden();
+        for (Apps.Entry e : apps.ordered()) if (hidden.contains(e.key)) hiddenCount++;
+        row("Hidden apps", hiddenCount == 0 ? "None" : String.valueOf(hiddenCount), Ui.TEXT2, new Runnable() {
+            @Override public void run() { editHidden(); }
+        });
+        row("Reset app order", null, Ui.TEXT2, new Runnable() {
+            @Override public void run() { apps.resetOrder(); toast("App order reset"); }
+        });
+
+        header("Unit");
+        final Tiles tiles = Tiles.get(this);
+        row("Saved map", String.format(Locale.US, "%.0f MB", tiles.diskBytes() / 1048576.0), Ui.TEXT2, new Runnable() {
+            @Override public void run() {
+                new AlertDialog.Builder(SettingsActivity.this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                    .setTitle("Delete the saved map?")
+                    .setMessage("Map tiles are kept so roads you drive often show without internet. They download again when needed.")
+                    .setPositiveButton("Delete", new DialogInterface.OnClickListener() {
+                        @Override public void onClick(DialogInterface d, int w) { tiles.clearDisk(); build(); }
+                    })
+                    .setNegativeButton("Cancel", null).show();
+            }
+        });
+        row("Original launcher", null, Ui.TEXT2, new Runnable() {
+            @Override public void run() {
+                Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .setComponent(new ComponentName("com.android.launcher3", "com.android.launcher3.Launcher"));
+                if (!startSafe(i)) toast("Launcher3 is not on this unit");
+            }
+        });
+        row("Android settings", null, Ui.TEXT2, new Runnable() {
+            @Override public void run() { startSafe(new Intent(Settings.ACTION_SETTINGS)); }
+        });
+
+        header("About");
+        String ver = "";
+        try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Throwable ignored) { }
+        row("Version", ver, Ui.TEXT2, null);
+        note("Map data and tiles © OpenStreetMap contributors (ODbL), served by the OpenStreetMap Foundation. Font: Inter (SIL Open Font License). "
+            + "Speed comes from GPS and is shown 60 times a second, predicted between the GPS chip's fixes. "
+            + "Long-press the speed card to reset the trip; long-press an app for its options.");
+
+        final int keep = y;
+        scroll.post(new Runnable() {
+            @Override public void run() { scroll.scrollTo(0, Math.max(0, keep)); }
+        });
+    }
+
+    private String appName(String pkg) {
+        String l = Media.get(this).label(pkg);
+        return l == null ? "Not installed" : l;
+    }
+
+    private void pickApp(String title, final String key) {
+        PackageManager pm = getPackageManager();
+        List<ResolveInfo> ris = pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
+        final List<String[]> items = new ArrayList<>();
+        for (ResolveInfo ri : ris) {
+            if (ri.activityInfo == null || getPackageName().equals(ri.activityInfo.packageName)) continue;
+            String lab = String.valueOf(ri.loadLabel(pm));
+            boolean dup = false;
+            for (String[] it : items) if (it[1].equals(ri.activityInfo.packageName)) dup = true;
+            if (!dup) items.add(new String[]{lab, ri.activityInfo.packageName});
+        }
+        Collections.sort(items, new Comparator<String[]>() {
+            @Override public int compare(String[] a, String[] b) { return a[0].compareToIgnoreCase(b[0]); }
+        });
+        String[] names = new String[items.size()];
+        for (int i = 0; i < names.length; i++) names[i] = items.get(i)[0];
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(title)
+            .setItems(names, new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int which) {
+                    Cfg.put(SettingsActivity.this, key, items.get(which)[1]);
+                    build();
+                }
+            }).setNegativeButton("Cancel", null).show();
+    }
+
+    private void editHidden() {
+        final Apps apps = Apps.get(this);
+        final List<Apps.Entry> all = apps.ordered();
+        Collections.sort(all, new Comparator<Apps.Entry>() {
+            @Override public int compare(Apps.Entry a, Apps.Entry b) { return a.label.compareToIgnoreCase(b.label); }
+        });
+        Set<String> hidden = apps.hidden();
+        final String[] names = new String[all.size()];
+        final boolean[] checked = new boolean[all.size()];
+        for (int i = 0; i < names.length; i++) { names[i] = all.get(i).label; checked[i] = hidden.contains(all.get(i).key); }
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Hide from Home")
+            .setMultiChoiceItems(names, checked, new DialogInterface.OnMultiChoiceClickListener() {
+                @Override public void onClick(DialogInterface d, int which, boolean isChecked) { checked[which] = isChecked; }
+            })
+            .setPositiveButton("Done", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    for (int i = 0; i < names.length; i++) apps.setHidden(all.get(i).key, checked[i]);
+                    build();
+                }
+            }).setNegativeButton("Cancel", null).show();
+    }
+
+    private boolean isDefaultHome() {
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                RoleManager rm = getSystemService(RoleManager.class);
+                if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME)) return rm.isRoleHeld(RoleManager.ROLE_HOME);
+            }
+            ResolveInfo ri = getPackageManager().resolveActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                PackageManager.MATCH_DEFAULT_ONLY);
+            return ri != null && ri.activityInfo != null && getPackageName().equals(ri.activityInfo.packageName);
+        } catch (Throwable t) { return false; }
+    }
+
+    private void chooseHome() {
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                RoleManager rm = getSystemService(RoleManager.class);
+                if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                    startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_HOME), 41);
+                    return;
+                }
+            } catch (Throwable ignored) { }
+        }
+        if (!startSafe(new Intent(Settings.ACTION_HOME_SETTINGS))) startSafe(new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS));
+    }
+
+    private void openNotificationAccess() {
+        ComponentName cn = Media.get(this).listenerName;
+        if (Build.VERSION.SDK_INT >= 30) {
+            Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, cn.flattenToString());
+            if (startSafe(i)) return;
+        }
+        if (startSafe(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))) return;
+        toast("This unit hides that setting. Over adb: cmd notification allow_listener " + cn.flattenToString());
+    }
+
+    private boolean startSafe(Intent i) {
+        try { startActivity(i); return true; } catch (Throwable t) { return false; }
+    }
+
+    private void toast(String t) { Toast.makeText(this, t, Toast.LENGTH_LONG).show(); }
+
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] r) {
+        super.onRequestPermissionsResult(req, p, r);
+        if (Nav.get(this).permitted()) Nav.get(this).start();
+        build();
+    }
+}

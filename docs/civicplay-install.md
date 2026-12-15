@@ -1,0 +1,141 @@
+# CivicPlay: a CarPlay-style Home screen for the Civic's Android head unit
+
+`CivicPlay.apk` (package `pk.civicplay`) replaces the head unit's Home screen with a layout modelled
+on Apple CarPlay: a dock on the driver's side, a Dashboard, and pages of app icons. It is an ordinary
+Android app. No root, nothing flashed, and the steering-wheel button app (Voice Key) is not changed.
+
+It is **not** Apple CarPlay: there is no iPhone projection. It is the unit's own Android, made to look
+and work like CarPlay.
+
+![Dashboard](screenshots/civicplay-dashboard.png)
+
+## What is on the screen
+
+| Part | What it does |
+|---|---|
+| **Dock** (right side, next to the driver; can be moved left) | Clock, Wi-Fi and GPS status, the 3–4 apps you used last (a dot marks the one playing music), and the button that switches between the Dashboard and the app pages |
+| **Live map** | Follows the car 60 times a second, turned to your direction of travel, zooming out as you speed up. Dark at night and light by day (by sunrise/sunset at your position). Current road name at the bottom. Compass button: switch to north-up. **+ / −**: zoom (returns to automatic after 30 s). Tap the map to open Google Maps |
+| **Now Playing** | Song title, artist, artwork, progress and play/pause, next, previous, from YouTube Music, Spotify, Bluetooth music or any player that publishes a media session. Tap the song to open the player |
+| **Speed** | GPS speed in km/h (or mph), redrawn every frame, with a gauge, heading, trip distance, top speed, and the number of satellites and GPS fixes per second. Long-press to reset the trip |
+| **App pages** | Swipe left. Squircle icons in a 5 × 2 grid on a 1280 × 720 screen. Long-press an icon to move it, hide it, or open App Info |
+| **Settings** | The **CivicPlay** icon on the app pages, or long-press the clock |
+
+### How the speed is "live"
+
+The GPS chip reports a position a few times a second at most (often once). The speed card and the map
+are redrawn 60 times a second: between fixes the app predicts the car's position and speed from the
+last fix's speed, acceleration and turn rate, and uses the time the chip measured the fix, which
+removes its reporting delay. When the next fix arrives, any difference is faded out over about half
+a second. The **GPS** row on the speed card shows how many fixes per second your chip delivers.
+
+GPS speed is the true road speed; the car's own speedometer usually reads a few km/h high.
+
+## Install
+
+### Without a computer (USB stick)
+
+1. Copy `CivicPlay.apk` to a USB stick, plug it into the unit, open it in the unit's file manager.
+2. If Android says installing from this source is blocked, tap **Settings**, allow it, and go back.
+3. If Play Protect says the app is unknown or "unsafe", tap **More details → Install anyway**. It is
+   blocked only because it is not from the Play Store.
+
+### With adb (Wireless debugging, as in [the button guide](civic-v1.28-button-shortcuts.md))
+
+```bash
+adb install -r CivicPlay.apk
+adb shell pm grant pk.civicplay android.permission.ACCESS_FINE_LOCATION
+adb shell cmd notification allow_listener pk.civicplay/pk.civicplay.MediaListener
+adb shell cmd package set-home-activity pk.civicplay/.Launcher
+# optional: lets CivicPlay switch its own notification access back on if the firmware ever clears it
+adb shell pm grant pk.civicplay android.permission.WRITE_SECURE_SETTINGS
+```
+
+## First start
+
+Open **CivicPlay** from the app drawer. It walks you through three things:
+
+1. **Location: Allow.** Needed for the map and the speed.
+2. **"Make CivicPlay your Home screen" → Set up → CivicPlay.** Android shows its Home-app chooser.
+   If your firmware hides it: Android Settings → Apps → Default apps → Home app → CivicPlay.
+3. **Now Playing card → Allow → switch on CivicPlay Now Playing.** This is Android's *Notification
+   access*. It is the only way a Home screen can see which song is playing. CivicPlay reads media
+   sessions only.
+
+The map needs internet (the phone's hotspot is enough) the first time it shows an area. Every map
+tile it downloads is kept, up to 300 MB, so roads you drive often show without internet.
+
+## The steering-wheel buttons keep working
+
+Voice Key is not changed or reinstalled. Its button setup stays exactly as it was:
+
+| Button | Action |
+|---|---|
+| Voice, 1 press | Screen off / on |
+| Voice, 2 presses | Front camera |
+| Voice, 3 presses | Google Maps |
+| Voice, 4 presses | Back camera |
+| Voice, hold | Home (now the CivicPlay Dashboard) |
+| Source | YouTube Music |
+
+Voice Key used to be the Home app only so that Android would start it at every boot. Once CivicPlay is
+the Home app it does that job instead: each time it starts or comes to the front it sends Voice Key's
+own start-up receiver a broadcast, and a few seconds later it checks that Voice Key's button service
+is running (it always shows a notification). If it is not, CivicPlay starts it through Voice Key's
+own start screen. This is in `apps/dash/src/pk/civicplay/Buttons.java`.
+
+**Please test once after installing:** switch the car off for 5 minutes, start it, and press the voice
+button once without touching the screen. The screen should switch off. CivicPlay → Settings →
+**Steering-wheel buttons** also shows "Working" when Voice Key's service is running.
+
+If the buttons ever stop, tap that row to start them, or put Voice Key back as the Home app
+(Settings → Apps → Default apps → Home app → Voice Key, or
+`adb shell cmd package set-home-activity dev.bilal.voicekey/.Home`). That brings back the old
+behaviour exactly.
+
+## Settings
+
+Map appearance (automatic / dark / light), direction of travel or north up, map text size, km/h or
+mph, a speed warning (the number turns red above it), speedometer range, which app the map and music
+open, wallpaper (Midnight, Aurora, Sunset, Ocean, Graphite, Black), dock side, 12/24-hour clock, full
+screen, hidden apps, reset app order, saved-map size, and shortcuts to the original launcher and
+Android settings.
+
+## Safety net
+
+CivicPlay is the Home screen, so it guards against a crash loop: if it stops three times within three
+minutes, it starts in a plain **safe mode** with buttons for the original launcher, choosing another
+Home app, and Android settings. A crash log is kept in the app's files (`crash.txt`).
+
+## Undo
+
+```bash
+adb shell cmd package set-home-activity dev.bilal.voicekey/.Home   # Voice Key back as Home, as before
+adb uninstall pk.civicplay
+```
+
+Or without a computer: Settings → Apps → Default apps → Home app → Voice Key, then uninstall
+CivicPlay from Settings → Apps.
+
+## Build it yourself
+
+```bash
+apps/dash/build.sh /tmp/civicplay      # JDK 17+, Android build-tools 35+, platform android-34
+```
+
+The APK is signed with whatever keystore `KS` points to (default `~/.android/debug.keystore`). An APK
+signed with a different key cannot update an installed one: uninstall first in that case (your
+settings and saved map go with it).
+
+## Known limits
+
+- Tested off the car only: every screen was rendered with the real code on a simulated Android 11,
+  1280 × 720, but not yet on the unit itself. Report anything odd with a photo.
+- Song names need the player to publish a media session. If the unit's own Bluetooth-music app does
+  not, the card shows "Not Playing", but its play / next / previous buttons still work: they become
+  media keys, like the steering wheel's.
+- The map is OpenStreetMap, from the OpenStreetMap Foundation's own tile server, which needs no
+  account. Its rules ask for light use, an identifying app name, local caching and at most two
+  downloads at a time; CivicPlay keeps to all of them. At night the same map is recoloured by the app
+  (roads light grey, main roads amber, land dark blue-grey, parks dark green, water dark blue). There
+  are no turn-by-turn directions: tap the map to navigate in Google Maps.
+- Speed and map need a GPS fix. In tunnels and underground parking the speed shows "—".
