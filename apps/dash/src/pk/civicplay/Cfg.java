@@ -29,6 +29,8 @@ final class Cfg {
     static String navApp(Context c) { return p(c).getString("navPkg", MAPS); }
     static String musicApp(Context c) { return p(c).getString("musicPkg", YT_MUSIC); }
     static int gaugeMax(Context c) { return p(c).getInt("gaugeMax", 200); }
+    /** Recently used apps in the dock. Off by default: the dock is just the clock, status and Home button. */
+    static boolean dockApps(Context c) { return p(c).getBoolean("dockApps", false); }
 
     /** Changes every time a setting is saved, so screens know to refresh. */
     static int version(Context c) { return p(c).getInt("ver", 0); }

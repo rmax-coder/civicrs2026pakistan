@@ -63,6 +63,7 @@ final class Sidebar extends View implements Apps.Listener {
 
     private int slotCount() {
         float s = Ui.s;
+        if (!Cfg.dockApps(getContext())) return 0;
         if (vertical) {
             float avail = getHeight() - 112 * s - 104 * s;
             int n = (int) (avail / (iconSize() + 18 * s));

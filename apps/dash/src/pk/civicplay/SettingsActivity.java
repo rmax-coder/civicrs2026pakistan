@@ -220,6 +220,7 @@ public class SettingsActivity extends Activity {
         header("Appearance");
         cycle("Wallpaper", "wall", new int[]{0, 1, 2, 3, 4, 5}, Wallpaper.NAMES, Cfg.wallpaper(this));
         toggle("Dock side", "driverRight", Cfg.driverRight(this), "Right (driver)", "Left");
+        toggle("Recent apps in dock", "dockApps", Cfg.dockApps(this), "On", "Off");
         cycle("Clock", "clock", new int[]{0, 1, 2}, new String[]{"System", "12-hour", "24-hour"}, Cfg.clock(this));
         toggle("Full screen", "immersive", Cfg.immersive(this), "On", "Off");
 

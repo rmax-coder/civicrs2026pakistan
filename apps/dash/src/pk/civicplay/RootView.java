@@ -73,7 +73,7 @@ final class RootView extends ViewGroup {
         float s = Ui.scaleFor(w, h);
         boolean right = Cfg.driverRight(getContext());
         if (w >= h) {
-            float sw = Math.round(108 * s);
+            float sw = Math.round((Cfg.dockApps(getContext()) ? 108 : 96) * s);
             if (right) { r.sb.set(w - sw, 0, w, h); r.pg.set(0, 0, w - sw, h); }
             else { r.sb.set(0, 0, sw, h); r.pg.set(sw, 0, w, h); }
             sidebar.vertical = true;
