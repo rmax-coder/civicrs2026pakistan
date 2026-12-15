@@ -17,7 +17,9 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.view.View;
 
+import org.junit.FixMethodOrder;
 import org.junit.Test;
+import org.junit.runners.MethodSorters;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
@@ -43,6 +45,9 @@ import static org.robolectric.Shadows.shadowOf;
 @Config(sdk = 30, application = App.class, qualifiers = "w1280dp-h720dp-land-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
+// screens() first: the app keeps a static main-thread Handler, and Robolectric gives each test a new
+// main message queue, so only the first test in the sandbox can use the app's own posting.
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class PreviewTest {
     static final File OUT = new File(System.getProperty("preview.out", "build/shots"));
 
@@ -142,6 +147,19 @@ public class PreviewTest {
         Field f = o.getClass().getDeclaredField(name); f.setAccessible(true); return (T) f.get(o);
     }
 
+    static Location lastFix;
+
+    /** Moves the (otherwise frozen) test clock on and repeats the last fix, so the car stays "live". */
+    static void tickClock(android.content.Context c, long ms) {
+        ShadowSystemClock.advanceBy(Duration.ofMillis(ms));
+        if (lastFix != null) {
+            Location l = new Location(lastFix);
+            l.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
+            Nav.get(c).accept(l);
+            ShadowSystemClock.advanceBy(Duration.ofMillis(16));
+        }
+    }
+
     /** Drives along a straight road: 0.2 s fixes at the given speed and heading. */
     static void drive(Nav nav, double lat, double lon, float kmh, float bearing, int fixes) {
         double v = kmh / 3.6;
@@ -156,12 +174,13 @@ public class PreviewTest {
             l.setTime(System.currentTimeMillis());
             l.setElapsedRealtimeNanos(SystemClock.elapsedRealtimeNanos());
             nav.accept(l);
+            lastFix = l;
         }
         ShadowSystemClock.advanceBy(Duration.ofMillis(120));
     }
 
     static void render(View v, int w, int h, String name, boolean waitTiles) throws Exception {
-        long until = System.currentTimeMillis() + (waitTiles ? 45000 : 1500);
+        long until = System.currentTimeMillis() + (waitTiles ? 90000 : 2500);
         Bitmap bmp = null;
         int stable = 0;
         while (System.currentTimeMillis() < until) {
@@ -170,9 +189,10 @@ public class PreviewTest {
             bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             v.draw(new Canvas(bmp));
             Thread.sleep(250);
+            tickClock(v.getContext(), 1000);   // lets failed tiles be retried, as they are on the car
             shadowOf(Looper.getMainLooper()).idle();
             Map<?, ?> pending = get(Tiles.get(v.getContext()), "pending");
-            if (pending.isEmpty()) { if (++stable >= 3) break; } else stable = 0;
+            if (pending.isEmpty()) { if (++stable >= 4) break; } else stable = 0;
         }
         v.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
         v.layout(0, 0, w, h);
@@ -250,6 +270,13 @@ public class PreviewTest {
         render(root, 1024, 600, "04-dashboard-1024x600", true);
         render(root, 1920, 720, "05-dashboard-1920x720", true);
 
+        // Robolectric's clock stands still, so tile jobs never expire: let the queue drain first.
+        long drain = System.currentTimeMillis() + 60000;
+        while (!((Map<?, ?>) get(Tiles.get(app), "pending")).isEmpty() && System.currentTimeMillis() < drain) {
+            Thread.sleep(250);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        drive(nav, 31.5100, 74.3440, 87f, 32f, 12);
         Cfg.p(app).edit().putInt("mapStyle", 2).commit();
         l.dashboard().map.restyle();
         render(root, 1280, 720, "06-dashboard-day", true);
@@ -264,6 +291,8 @@ public class PreviewTest {
      */
     @Test public void speedBetweenFixes() throws Exception {
         Application app = RuntimeEnvironment.getApplication();
+        // A fresh GPS engine: Robolectric restarts its clock for each test, a real clock never goes back.
+        Field inst = Nav.class.getDeclaredField("I"); inst.setAccessible(true); inst.set(null, null);
         Nav nav = Nav.get(app);
         Nav.State st = new Nav.State();
         double lat = 31.5, lon = 74.35, dist = 0;

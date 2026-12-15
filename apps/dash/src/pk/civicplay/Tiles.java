@@ -98,6 +98,11 @@ final class Tiles {
         return null;
     }
 
+    /** True if this tile's last download failed (it is retried a few seconds later). */
+    boolean failed(int style, int z, int x, int y) {
+        return failedAt.containsKey(key(style, z, x, y));
+    }
+
     /** The tile only if already in memory. */
     Bitmap peek(int style, int z, int x, int y) {
         if (z < 0) return null;

@@ -41,8 +41,9 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
     private final Rect src = new Rect();
     private final RectF dst = new RectF();
     private final Paint puckWhite = Ui.fill(0xFFFFFFFF), puckBlue = Ui.fill(Ui.BLUE), halo = Ui.fill(0x220A84FF),
-        haloEdge = Ui.stroke(0x550A84FF, 1.5f), shadow = new Paint(Paint.ANTI_ALIAS_FLAG), btn = Ui.fill(0xE62C2C2E),
-        btnLight = Ui.fill(0xF2FFFFFF), btnEdge = Ui.stroke(0x1F000000, 1), glyph = Ui.fill(Ui.WHITE), red = Ui.fill(Ui.RED),
+        haloEdge = Ui.stroke(0x550A84FF, 1.5f), shadow = new Paint(Paint.ANTI_ALIAS_FLAG), btn = Ui.fill(0xFA25262A),
+        btnLight = Ui.fill(0xFAFFFFFF), btnEdge = Ui.stroke(0x1F000000, 1), btnEdgeDark = Ui.stroke(0x29FFFFFF, 1),
+        btnShadow = Ui.fill(0x47000000), glyph = Ui.fill(Ui.WHITE), red = Ui.fill(Ui.RED),
         edge = Ui.stroke(Ui.STROKE, 1.5f), divider = Ui.fill(0x33FFFFFF), ring = Ui.stroke(Ui.BLUE, 2.5f);
     private RadialGradient puckShadow;
     private float puckShadowR;
@@ -203,7 +204,9 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
                 dst.set(dx - 0.35f, dy - 0.35f, dx + 256.35f, dy + 256.35f);
                 Bitmap b = tiles.get(style, z, wx, ty, pri);
                 if (b != null) c.drawBitmap(b, null, dst, tilePaint);
-                else fallback(c, z, wx, ty, dx, dy);
+                else if (!fallback(c, z, wx, ty, dx, dy) && z > 3 && tiles.failed(style, z, wx, ty)) {
+                    tiles.get(style, z - 1, wx >> 1, ty >> 1, pri + 20);   // show the coarser tile meanwhile
+                }
             }
         }
         c.restore();
@@ -222,8 +225,12 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         Paint bg = light ? btnLight : btn;
         int fg = light ? 0xFF1C1C1E : Ui.WHITE;
         compassR.set(w - m - bs, m, w - m, m + bs);
+        Paint edgeP = light ? btnEdge : btnEdgeDark;
+        edgeP.setStrokeWidth(Math.max(1, s));
+        float sh = 2 * s;
+        c.drawOval(compassR.left - sh / 2, compassR.top + sh / 2, compassR.right + sh / 2, compassR.bottom + sh * 1.5f, btnShadow);
         c.drawOval(compassR, bg);
-        if (light) c.drawOval(compassR, btnEdge);
+        c.drawOval(compassR, edgeP);
         c.save();
         c.rotate(-bearing, compassR.centerX(), compassR.centerY());
         red.setColor(Ui.RED);
@@ -238,8 +245,9 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         plusR.set(w - m - bs, compassR.bottom + 10 * s, w - m, compassR.bottom + 10 * s + bs);
         minusR.set(w - m - bs, plusR.bottom, w - m, plusR.bottom + bs);
         tmp.set(plusR.left, plusR.top, minusR.right, minusR.bottom);
+        c.drawRoundRect(tmp.left - sh / 2, tmp.top + sh / 2, tmp.right + sh / 2, tmp.bottom + sh * 1.5f, bs / 2, bs / 2, btnShadow);
         c.drawRoundRect(tmp, bs / 2, bs / 2, bg);
-        if (light) c.drawRoundRect(tmp, bs / 2, bs / 2, btnEdge);
+        c.drawRoundRect(tmp, bs / 2, bs / 2, edgeP);
         divider.setColor(light ? 0x22000000 : 0x33FFFFFF);
         c.drawRect(plusR.left + 10 * s, plusR.bottom - 0.6f * s, plusR.right - 10 * s, plusR.bottom + 0.6f * s, divider);
         glyph.setColor(fg);
@@ -254,6 +262,7 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
             float ch = 36 * s;
             chipR.set(m, m, m + tw + 30 * s, m + ch);
             c.drawRoundRect(chipR, ch / 2, ch / 2, btn);
+            c.drawRoundRect(chipR, ch / 2, ch / 2, btnEdgeDark);
             chipText.setColor(Ui.WHITE);
             c.drawText(chip, chipR.left + 15 * s, Ui.centerBaseline(chipText, chipR.centerY()), chipText);
         }
@@ -265,7 +274,9 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
             float tw = roadText.measureText(t);
             float rh = 40 * s;
             tmp.set(w / 2f - tw / 2f - 18 * s, h - m - rh - 8 * s, w / 2f + tw / 2f + 18 * s, h - m - 8 * s);
+            c.drawRoundRect(tmp.left - sh / 2, tmp.top + sh / 2, tmp.right + sh / 2, tmp.bottom + sh * 1.5f, rh / 2, rh / 2, btnShadow);
             c.drawRoundRect(tmp, rh / 2, rh / 2, light ? btnLight : btn);
+            c.drawRoundRect(tmp, rh / 2, rh / 2, edgeP);
             roadText.setColor(fg);
             c.drawText(t, w / 2f - tw / 2f, Ui.centerBaseline(roadText, tmp.centerY()), roadText);
         }
@@ -292,7 +303,7 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
     }
 
     /** Draws parent tiles (or child tiles) in place of one that has not arrived yet. */
-    private void fallback(Canvas c, int z, int x, int y, float dx, float dy) {
+    private boolean fallback(Canvas c, int z, int x, int y, float dx, float dy) {
         for (int up = 1; up <= 5 && z - up >= 0; up++) {
             Bitmap p = tiles.peek(style, z - up, x >> up, y >> up);
             if (p != null) {
@@ -301,9 +312,10 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
                 src.set(ox, oy, ox + sub, oy + sub);
                 dst.set(dx - 0.35f, dy - 0.35f, dx + 256.35f, dy + 256.35f);
                 c.drawBitmap(p, src, dst, tilePaint);
-                return;
+                return true;
             }
         }
+        boolean any = false;
         if (z + 1 <= 19) {
             for (int j = 0; j < 2; j++)
                 for (int i = 0; i < 2; i++) {
@@ -311,8 +323,10 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
                     if (ch == null) continue;
                     dst.set(dx + i * 128 - 0.35f, dy + j * 128 - 0.35f, dx + i * 128 + 128.35f, dy + j * 128 + 128.35f);
                     c.drawBitmap(ch, null, dst, tilePaint);
+                    any = true;
                 }
         }
+        return any;
     }
 
     private void drawPuck(Canvas c, float x, float y, float rot, boolean live) {

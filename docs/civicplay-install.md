@@ -7,7 +7,15 @@ Android app. No root, nothing flashed, and the steering-wheel button app (Voice 
 It is **not** Apple CarPlay: there is no iPhone projection. It is the unit's own Android, made to look
 and work like CarPlay.
 
-![Dashboard](screenshots/civicplay-dashboard.png)
+![Dashboard at night](screenshots/civicplay-dashboard.png)
+
+| By day | App pages | Settings |
+|---|---|---|
+| ![Day map](screenshots/civicplay-day.png) | ![App pages](screenshots/civicplay-apps.png) | ![Settings](screenshots/civicplay-settings.png) |
+
+These were rendered from the app's own code on a simulated Android 11 at 1280 × 720 (the app icons
+in them are placeholders; on the unit you see your real apps). Map: real OpenStreetMap tiles of
+Gulberg, Lahore.
 
 ## What is on the screen
 
@@ -27,6 +35,11 @@ are redrawn 60 times a second: between fixes the app predicts the car's position
 last fix's speed, acceleration and turn rate, and uses the time the chip measured the fix, which
 removes its reporting delay. When the next fix arrives, any difference is faded out over about half
 a second. The **GPS** row on the speed card shows how many fixes per second your chip delivers.
+
+Checked off the car (`apps/dash/preview`, test `speedBetweenFixes`): with a GPS giving one fix per
+second and the car accelerating at 2 m/s², the number on screen changed on 86% of frames, showed 8
+different whole km/h values within one second, and never moved more than 0.22 km/h between two
+frames, including at the moment a new fix arrived.
 
 GPS speed is the true road speed; the car's own speedometer usually reads a few km/h high.
 
@@ -121,6 +134,9 @@ CivicPlay from Settings → Apps.
 ```bash
 apps/dash/build.sh /tmp/civicplay      # JDK 17+, Android build-tools 35+, platform android-34
 ```
+
+To see the screens without a car: `apps/dash/preview/render.sh /tmp/shots` (Gradle 8 and internet)
+draws them with the real code on a simulated Android 11 and runs the speed check.
 
 The APK is signed with whatever keystore `KS` points to (default `~/.android/debug.keystore`). An APK
 signed with a different key cannot update an installed one: uninstall first in that case (your
