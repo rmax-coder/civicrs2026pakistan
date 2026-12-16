@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pk.civicplay"
-    android:versionCode="23" android:versionName="1.13.0">
+    android:versionCode="24" android:versionName="1.14.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
 
     <!-- Map tiles -->
@@ -49,6 +49,9 @@
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"/>
 
         <service android:name=".VoiceService" android:exported="false" android:process=":voice"
+            android:foregroundServiceType="microphone"/>
+
+        <service android:name=".RecorderService" android:exported="false"
             android:foregroundServiceType="microphone"/>
 
         <service android:name=".MediaListener" android:exported="true" android:label="CivicPlay Now Playing"

@@ -171,6 +171,16 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
     static final long DOUBLE_HOME_MS = 1200;
     private long lastHomeAt;
 
+    /** Triple-tap the clock: start or stop a microphone recording. */
+    void toggleRecording() {
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            toast("Allow the microphone first"); openSettings(); return;
+        }
+        boolean on = Recorder.toggle(this);
+        toast(on ? "Recording\u2026" : "Recording saved");
+        if (root != null) root.sidebar.invalidate();
+    }
+
     /** Starts listening right away, as if "Hey Claude" had been said. */
     void askClaude() {
         String key = Cfg.claudeKey(this);

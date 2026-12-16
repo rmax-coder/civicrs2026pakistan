@@ -43,6 +43,8 @@ public class SettingsActivity extends Activity {
     private ScrollView scroll;
     private float s;
 
+    @Override protected void onPause() { super.onPause(); Recorder.stopPlayback(); }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -135,6 +137,49 @@ public class SettingsActivity extends Activity {
     }
 
     /** A row that cycles through choices on each tap. */
+    private void recordings() {
+        header("Voice recordings");
+        note("Triple-tap the clock to start or stop recording. The clock turns red while recording.");
+        java.util.List<java.io.File> recs = Recorder.all(this);
+        if (recs.isEmpty()) { row("No recordings yet", "", Ui.TEXT2, null); return; }
+        for (final java.io.File f : recs) {
+            boolean playing = Recorder.isPlaying(f);
+            row(recName(f), playing ? "Playing \u00b7 tap to stop" : recLength(f), playing ? Ui.GREEN : Ui.BLUE, new Runnable() {
+                @Override public void run() {
+                    if (Recorder.isPlaying(f)) Recorder.stopPlayback();
+                    else Recorder.play(f, new Runnable() { @Override public void run() { build(); } });
+                    build();
+                }
+            });
+        }
+        row("Delete all recordings", recs.size() + " file" + (recs.size() == 1 ? "" : "s"), Ui.RED, new Runnable() {
+            @Override public void run() {
+                Recorder.stopPlayback();
+                for (java.io.File f : Recorder.all(SettingsActivity.this)) { try { f.delete(); } catch (Throwable ignored) { } }
+                build();
+            }
+        });
+    }
+
+    private String recName(java.io.File f) {
+        try {
+            java.util.Date d = new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
+                .parse(f.getName().replace("REC_", "").replace(".m4a", ""));
+            return new java.text.SimpleDateFormat("d MMM, h:mm a", Locale.US).format(d);
+        } catch (Throwable t) { return f.getName(); }
+    }
+
+    private String recLength(java.io.File f) {
+        try {
+            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+            r.setDataSource(f.getAbsolutePath());
+            String d = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+            r.release();
+            long s = (d == null ? 0 : Long.parseLong(d)) / 1000;
+            return String.format(Locale.US, "%d:%02d \u00b7 tap to play", s / 60, s % 60);
+        } catch (Throwable t) { return (f.length() / 1024) + " KB \u00b7 tap to play"; }
+    }
+
     /** "Home spot: Set to here": saves where the car is, so the Home button can draw the route line. */
     private void spotRow(final String name, final String label) {
         boolean has = Cfg.hasSpot(this, name);
@@ -217,6 +262,7 @@ public class SettingsActivity extends Activity {
         else gps = nav.satsSeen > 0 ? "Searching (" + nav.satsSeen + " seen)" : "No fix yet";
         row("GPS", gps, Ui.TEXT2, null);
 
+        recordings();
         header("Dashboard");
         cycle("Screen dim (darker than lowest brightness)", "dim", new int[]{0, 20, 30, 40, 50, 60, 70},
             new String[]{"Off", "20% darker", "30% darker", "40% darker", "50% darker", "60% darker", "70% darker"}, Cfg.dim(this));

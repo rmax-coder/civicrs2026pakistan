@@ -49,6 +49,7 @@ final class Sidebar extends View implements Apps.Listener {
     boolean onDashboard = true;
     boolean edgeOnLeft;           // the hairline faces the content
     private int pressed = -2;     // -1 toggle, -3 clock, >= 0 slot
+    private int clockTaps; private long clockTapAt;
     private int wifiLevel = -1;   // -1 no Wi-Fi
     private String cell;          // "LTE" etc. when on mobile data
     private long netAt;
@@ -186,6 +187,7 @@ final class Sidebar extends View implements Apps.Listener {
         // Clock and status.
         String t = timeText();
         clock.setTextSize((vertical ? 28 : 26) * s);
+        clock.setColor(Recorder.isRecording() ? Ui.RED : Ui.WHITE);
         float cx = vertical ? w / 2f : 70 * s, cy = vertical ? 38 * s : h / 2f - 10 * s;
         Ui.drawCentered(c, t, cx, cy, clock, vertical ? w - 12 * s : 130 * s);
         clockR.set(cx - 50 * s, cy - 26 * s, cx + 50 * s, cy + 40 * s);
@@ -290,7 +292,12 @@ final class Sidebar extends View implements Apps.Listener {
                 invalidate();
                 if (!(getContext() instanceof Launcher)) return true;
                 Launcher l = (Launcher) getContext();
-                if (p == -1) l.toggleDashboard();
+                if (p == -3) {   // clock: three quick taps start or stop recording (long-press still opens settings)
+                    long now = SystemClock.uptimeMillis();
+                    clockTaps = now - clockTapAt < 600 ? clockTaps + 1 : 1;
+                    clockTapAt = now;
+                    if (clockTaps >= 3) { clockTaps = 0; l.toggleRecording(); }
+                } else if (p == -1) l.toggleDashboard();
                 else if (p >= 0 && p < shown.size()) {
                     Item it = shown.get(p);
                     if (it.kind == Item.HOME) l.routeTo(Cfg.homeDest(getContext()), "Home");
