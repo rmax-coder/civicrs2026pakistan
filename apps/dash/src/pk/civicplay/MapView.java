@@ -399,6 +399,8 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         c.drawRoundRect(turnR.left, turnR.top + 3 * s, turnR.right, turnR.bottom + 4 * s, r, r, btnShadow);
         c.drawRoundRect(turnR, r, r, turnBg);
         Bitmap a = NavGuide.arrow;
+        if (turnIcon.getColorFilter() == null)   // Maps' arrow is dark: draw its shape in white
+            turnIcon.setColorFilter(new android.graphics.PorterDuffColorFilter(Ui.WHITE, android.graphics.PorterDuff.Mode.SRC_IN));
         if (a != null && !a.isRecycled()) {
             iconR.set(x + pad, y + (h - icon) / 2, x + pad + icon, y + (h - icon) / 2 + icon);
             c.drawBitmap(a, null, iconR, turnIcon);

@@ -60,6 +60,7 @@ final class NavGuide {
             } catch (Throwable ignored) { }
         }
         arrow = b;
+        android.util.Log.i(Ui.TAG, "maps turn: " + title + " / " + text + (b == null ? " (no arrow)" : " arrow " + b.getWidth() + "x" + b.getHeight()));
         updatedAt = SystemClock.uptimeMillis();
         active = title != null || text != null;
     }
