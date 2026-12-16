@@ -57,6 +57,7 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         root = new RootView(this);
         root.sizeListener = this;
         dashboard = new DashboardPage(this);
+        dashboard.setMusic(MusicWidget.create(this));
         root.pager.addView(dashboard);
         root.pager.listener = this;
         setContentView(root);
@@ -92,6 +93,9 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         super.onDestroy();
     }
 
+    @Override protected void onStart() { super.onStart(); MusicWidget.startListening(this); }
+    @Override protected void onStop() { MusicWidget.stopListening(this); super.onStop(); }
+
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
@@ -99,6 +103,7 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         if (Cfg.version(this) != appliedVersion) applySettings();
         applyImmersive();
         Dimmer.apply(this);   // back if anything removed it
+        if (dashboard.music == null) dashboard.setMusic(MusicWidget.create(this));   // once binding is allowed
         nav.start();   // only does work the first time
         Ticker.I.setActive(true);
         dashboard.setResumed(true);

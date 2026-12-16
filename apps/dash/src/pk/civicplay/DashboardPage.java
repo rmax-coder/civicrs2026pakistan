@@ -13,6 +13,8 @@ final class DashboardPage extends ViewGroup implements Pager.Page {
     final DashTiles.Speed speed;
     final DashTiles.Trip trip;
     final DashTiles.Compass compass;
+    /** YouTube Music's widget in the space under the compass, if hosted. */
+    View music;
     boolean dockOnRight = true;
     private boolean pageVisible = true, resumed;
 
@@ -27,6 +29,13 @@ final class DashboardPage extends ViewGroup implements Pager.Page {
         addView(trip);
         addView(compass);
         setClipChildren(false);
+    }
+
+    void setMusic(View v) {
+        if (music != null) removeView(music);
+        music = v;
+        if (v != null) addView(v);
+        requestLayout();
     }
 
     void restyle() {
@@ -73,6 +82,10 @@ final class DashboardPage extends ViewGroup implements Pager.Page {
             place(speed, colX, pad, colW, speedH, measure);
             place(trip, colX, pad + speedH, colW, tripH, measure);
             place(compass, colX, pad + speedH + tripH + gap, colW, compassH, measure);
+            if (music != null) {   // the rest of the column, under the compass
+                int my = pad + speedH + tripH + gap + compassH + gap;
+                place(music, colX, my, colW, Math.max(1, pad + ih - my), measure);
+            }
         } else {
             int mapH = Math.round((ih - gap) * 0.6f), rowH = ih - gap - mapH;
             int third = (w - 2 * pad - 2 * gap) / 3;
