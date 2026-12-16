@@ -56,7 +56,7 @@ final class Route {
         new Thread(new Runnable() {
             @Override public void run() {
                 double[] d = resolve(c, query, label);
-                if (d == null) { Log.i(Ui.TAG, "route: no place found for " + query); return; }
+                if (d == null) { Log.e(Ui.TAG, "route: no place found for " + query); return; }
                 destLat = d[0]; destLon = d[1]; destName = label != null ? label : query;
                 fetch(c);
             }
@@ -86,7 +86,7 @@ final class Route {
             List<Address> a = g.getFromLocationName(q, 1, lat - 3, lon - 3, lat + 3, lon + 3);
             if (a == null || a.isEmpty()) a = g.getFromLocationName(q, 1);
             if (a != null && !a.isEmpty() && a.get(0).hasLatitude()) return new double[]{a.get(0).getLatitude(), a.get(0).getLongitude()};
-        } catch (Throwable t) { Log.w(Ui.TAG, "route: place lookup " + t); }
+        } catch (Throwable t) { Log.e(Ui.TAG, "route: place lookup " + t); }
         return null;
     }
 
@@ -106,16 +106,16 @@ final class Route {
             h.setReadTimeout(12000);
             h.setRequestProperty("User-Agent", Tiles.UA);
             int code = h.getResponseCode();
-            if (code != 200) { Log.w(Ui.TAG, "route: OSRM " + code); return; }
+            if (code != 200) { Log.e(Ui.TAG, "route: OSRM " + code); return; }
             String body = read(h.getInputStream());
             h.disconnect();
             JSONObject o = new JSONObject(body);
             JSONArray routes = o.optJSONArray("routes");
-            if (routes == null || routes.length() == 0) { Log.w(Ui.TAG, "route: none " + o.optString("code")); return; }
+            if (routes == null || routes.length() == 0) { Log.e(Ui.TAG, "route: none " + o.optString("code")); return; }
             decode(routes.getJSONObject(0).getString("geometry"));
-            Log.i(Ui.TAG, "route: " + mx.length + " points to " + destName);
+            Log.e(Ui.TAG, "route: " + mx.length + " points to " + destName);
         } catch (Throwable t) {
-            Log.w(Ui.TAG, "route: " + t);
+            Log.e(Ui.TAG, "route: " + t);
         } finally {
             fetching = false;
         }
@@ -169,7 +169,7 @@ final class Route {
     static void onFix(final Context c, double lat, double lon) {
         double[] x = mx, y = my;
         if (x == null || y == null) return;
-        if (metres(lat, lon, destLat, destLon) < 40) { Log.i(Ui.TAG, "route: arrived"); clear(); return; }
+        if (metres(lat, lon, destLat, destLon) < 40) { Log.e(Ui.TAG, "route: arrived"); clear(); return; }
         double cx = (lon + 180) / 360, la = Math.toRadians(lat);
         double cy = (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2;
         // Nearest segment, searching from the last nearest point onwards (and a little back).
