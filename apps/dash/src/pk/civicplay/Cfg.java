@@ -52,6 +52,9 @@ final class Cfg {
     /** Sound preset (index into AudioTuner.PRESETS); 2 = Premium by default. */
     static int sound(Context c) { return p(c).getInt("sound", 2); }
 
+    /** 1: soften the sound tuning near full volume so the amplifier does not clip; 0: full boost always. */
+    static int volGuard(Context c) { return p(c).getInt("volGuard", 1); }
+
     /** Fuel estimate calibration in percent (100 = as modelled). */
     static int fuelScale(Context c) { return p(c).getInt("fuelScale", 100); }
 

@@ -33,6 +33,8 @@ public class App extends Application {
                 @Override public void onReceive(android.content.Context c, android.content.Intent i) {
                     String key = i.getStringExtra("key"), val = i.getStringExtra("value");
                     if (key != null && val != null) Cfg.put(c, key, val);
+                    if (key != null && i.hasExtra("ivalue")) Cfg.put(c, key, i.getIntExtra("ivalue", 0));
+                    if ("sound".equals(key) || "volGuard".equals(key)) AudioTuner.apply(c);
                     String spot = i.getStringExtra("spot");
                     try {
                         if (spot != null) Cfg.setSpot(c, spot, Double.parseDouble(i.getStringExtra("lat")), Double.parseDouble(i.getStringExtra("lon")));

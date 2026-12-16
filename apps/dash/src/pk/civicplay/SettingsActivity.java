@@ -202,7 +202,7 @@ public class SettingsActivity extends Activity {
             @Override public void run() {
                 Cfg.put(SettingsActivity.this, key, values[next]);
                 if ("dim".equals(key)) Dimmer.apply(SettingsActivity.this);   // see the change straight away
-                if ("sound".equals(key)) AudioTuner.apply(SettingsActivity.this);   // hear it straight away
+                if ("sound".equals(key) || "volGuard".equals(key)) AudioTuner.apply(SettingsActivity.this);   // hear it straight away
                 build();
             }
         });
@@ -273,6 +273,7 @@ public class SettingsActivity extends Activity {
         int[] sv = new int[AudioTuner.PRESETS.length]; String[] sn = new String[AudioTuner.PRESETS.length];
         for (int i = 0; i < sv.length; i++) { sv[i] = i; sn[i] = AudioTuner.PRESETS[i].name; }
         cycle("Sound tuning", "sound", sv, sn, Cfg.sound(this));
+        cycle("Full-volume protection", "volGuard", new int[]{1, 0}, new String[]{"On (clean when loud)", "Off (full boost)"}, Cfg.volGuard(this));
         note("Tunes all sound through the unit's speakers: equalizer, loudness and bass. \"Premium\" is a full, "
             + "detailed curve. If it ever sounds worse, set it to Off.");
         recordings();

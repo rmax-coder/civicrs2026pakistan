@@ -67,7 +67,7 @@ final class AudioTuner {
         try {
             if (p.bass > 0) { bass = new BassBoost(0, 0); if (bass.getStrengthSupported()) bass.setEnabled(true); else bass = null; }
         } catch (Throwable t) { Log.e(Ui.TAG, "audio: bass unavailable: " + t); bass = null; }
-        limiter();
+        if (Cfg.volGuard(c) == 1) limiter();
         level(c);
         watchVolume(c);
     }
@@ -93,8 +93,9 @@ final class AudioTuner {
             f = max <= 0 ? 0.5f : am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) / (float) max;
         } catch (Throwable t) { f = 0.5f; }
         volumeShare = f;
-        float boost = f <= 0.6f ? 1f : Math.max(0f, 1f - (f - 0.6f) / 0.3f);   // full below 60%, none from 90%
-        float headroom = f <= 0.8f ? 0f : (f - 0.8f) / 0.2f * 4f;             // up to 4 dB lower at the top
+        boolean guard = Cfg.volGuard(c) == 1;
+        float boost = !guard || f <= 0.6f ? 1f : Math.max(0f, 1f - (f - 0.6f) / 0.3f);   // full below 60%, none from 90%
+        float headroom = !guard || f <= 0.8f ? 0f : (f - 0.8f) / 0.2f * 4f;             // up to 4 dB lower at the top
         try {
             if (eq != null) {
                 short[] range = eq.getBandLevelRange();
