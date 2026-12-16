@@ -28,6 +28,18 @@ public class App extends Application {
         // Only the Home screen's own crashes count towards its safe mode, not the ":voice" process.
         String proc = android.os.Build.VERSION.SDK_INT >= 28 ? getProcessName() : getPackageName();
         if (proc != null && proc.endsWith(":voice")) return;
+        try {   // one-off setup over adb: set Home/Work and their map spots without the UI
+            registerReceiver(new android.content.BroadcastReceiver() {
+                @Override public void onReceive(android.content.Context c, android.content.Intent i) {
+                    String key = i.getStringExtra("key"), val = i.getStringExtra("value");
+                    if (key != null && val != null) Cfg.put(c, key, val);
+                    String spot = i.getStringExtra("spot");
+                    try {
+                        if (spot != null) Cfg.setSpot(c, spot, Double.parseDouble(i.getStringExtra("lat")), Double.parseDouble(i.getStringExtra("lon")));
+                    } catch (Throwable t) { Log.w(Ui.TAG, "config spot: " + t); }
+                }
+            }, new android.content.IntentFilter("pk.civicplay.CONFIG"));
+        } catch (Throwable t) { Log.w(Ui.TAG, "config receiver: " + t); }
         try {   // route requests from Hey Claude (another process)
             registerReceiver(new android.content.BroadcastReceiver() {
                 @Override public void onReceive(android.content.Context c, android.content.Intent i) {
