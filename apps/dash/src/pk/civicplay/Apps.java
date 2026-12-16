@@ -41,6 +41,9 @@ final class Apps {
 
     static final String SETTINGS_KEY = "civicplay:settings";
 
+    /** The head unit's factory launcher. */
+    static final String ORIGINAL_HOME = "com.android.launcher3";
+
     static final class Entry {
         final String key;           // flattened component, or SETTINGS_KEY
         final ComponentName cn;     // null for the built-in settings tile
@@ -106,6 +109,14 @@ final class Apps {
                         list.add(e);
                     }
                 } catch (Throwable t) { Log.e(Ui.TAG, "app list", t); }
+                // The unit's own home screen, to look at the original interface (Home brings CivicPlay back).
+                try {
+                    ComponentName orig = new ComponentName(ORIGINAL_HOME, ORIGINAL_HOME + ".Launcher");
+                    android.content.pm.ActivityInfo ai = pm.getActivityInfo(orig, 0);
+                    Entry e = new Entry(orig.flattenToShortString(), orig, "Civic original", ORIGINAL_HOME);
+                    try { e.raw = ai.loadIcon(pm); } catch (Throwable t) { e.raw = null; }
+                    list.add(e);
+                } catch (Throwable ignored) { }   // not on this unit
                 list.add(new Entry(SETTINGS_KEY, null, "CivicPlay", ctx.getPackageName()));
                 App.MAIN.post(new Runnable() {
                     @Override public void run() {
