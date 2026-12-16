@@ -15,7 +15,7 @@ final class SpeedAlert {
 
     private static boolean armed = true;
     private static long lastAt;
-    private static final String CHANNEL = "speed";
+    private static final String CHANNEL = "speed_silent";
 
     static void check(Context c, float kmh) {
         int limit = Cfg.speedAlert(c);
@@ -32,7 +32,12 @@ final class SpeedAlert {
     private static void notify(Context c, int kmh, int limit) {
         try {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Speed alert", NotificationManager.IMPORTANCE_HIGH));
+            // Silent: shown on screen, no sound or vibration.
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "Speed alert (silent)", NotificationManager.IMPORTANCE_HIGH);
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            nm.createNotificationChannel(ch);
+            try { nm.deleteNotificationChannel("speed"); } catch (Throwable ignored) { }   // the old, noisy one
             Notification n = new Notification.Builder(c, CHANNEL)
                 .setSmallIcon(android.R.drawable.ic_dialog_alert)
                 .setContentTitle("Speed " + kmh + " km/h")
