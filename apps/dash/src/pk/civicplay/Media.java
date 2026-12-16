@@ -55,6 +55,8 @@ final class Media {
 
     // What the card shows.
     String title, artist, album, pkg, appLabel;
+    /** The song last seen, so a pop-up shows only when it changes (not on pause and play). */
+    private String lastSongKey;
     Bitmap artwork, artBlur;
     boolean playing, hasSession;
     long duration, position, positionAt;
@@ -254,6 +256,11 @@ final class Media {
             playing = false; position = 0; positionAt = SystemClock.elapsedRealtime();
         }
         String key = pkg + "|" + t + "|" + ar;
+        // A new song while music plays (next, previous, or the next track starting): a short pop-up.
+        if (t != null && !key.equals(lastSongKey)) {
+            if (lastSongKey != null && playing) SongToast.show(ctx, t, ar, bmp);   // no cover yet: a music note, never the previous cover
+            lastSongKey = key;
+        }
         if (bmp != null) setArt(bmp, key + "|" + System.identityHashCode(bmp));
         else if (!key.equals(pendingUriKey)) setArt(null, key);
         changed();
