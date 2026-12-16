@@ -263,6 +263,19 @@ public class SettingsActivity extends Activity {
         else gps = nav.satsSeen > 0 ? "Searching (" + nav.satsSeen + " seen)" : "No fix yet";
         row("GPS", gps, Ui.TEXT2, null);
 
+        header("Parking alert");
+        cycle("Car parked notification to phone", "parkAlert", new int[]{1, 0}, new String[]{"On", "Off"}, Cfg.parkAlert(this));
+        final String topic = Cfg.ntfyTopic(this);
+        row("ntfy topic", topic.isEmpty() ? "Not set" : topic, Ui.TEXT2, null);
+        row("Send a test to the phone", "Send", Ui.BLUE, topic.isEmpty() ? null : new Runnable() {
+            @Override public void run() {
+                Nav n = Nav.get(SettingsActivity.this);
+                ParkNotify.send(SettingsActivity.this, n.hasFix ? n.fixLat : n.lastLat, n.hasFix ? n.fixLon : n.lastLon, n.road, true);
+                android.widget.Toast.makeText(SettingsActivity.this, "Test sent", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        note("When the car is switched off while stopped, your phone gets the spot through the free ntfy app "
+            + "(subscribe to the topic above). Needs internet at that moment. Only the position, road and time are sent.");
         header("Fuel");
         cycle("Fuel estimate calibration", "fuelScale", new int[]{80, 90, 100, 110, 120, 130},
             new String[]{"80%", "90%", "100%", "110%", "120%", "130%"}, Cfg.fuelScale(this));

@@ -53,6 +53,7 @@ final class Dua {
         app.registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
                 if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
+                    try { ParkNotify.carOff(app); } catch (Throwable t) { Log.e(Ui.TAG, "park: " + t); }
                     offElapsed = SystemClock.elapsedRealtime();
                     offUptime = SystemClock.uptimeMillis();
                 } else if (offElapsed >= 0) {

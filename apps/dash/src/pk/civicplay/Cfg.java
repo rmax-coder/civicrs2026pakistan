@@ -55,6 +55,11 @@ final class Cfg {
     /** 1: soften the sound tuning near full volume so the amplifier does not clip; 0: full boost always. */
     static int volGuard(Context c) { return p(c).getInt("volGuard", 1); }
 
+    /** 1: send "car parked" to the phone (ntfy) when switched off; 0: off. */
+    static int parkAlert(Context c) { return p(c).getInt("parkAlert", 1); }
+    /** The private ntfy topic the phone subscribes to; empty until set. */
+    static String ntfyTopic(Context c) { return p(c).getString("ntfyTopic", ""); }
+
     /** Fuel estimate calibration in percent (100 = as modelled). */
     static int fuelScale(Context c) { return p(c).getInt("fuelScale", 100); }
 
