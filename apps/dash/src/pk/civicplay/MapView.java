@@ -125,13 +125,14 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
     @Override public void onTileLoaded() { dirty = true; }
     @Override public void onNavChanged() { dirty = true; }
 
-    private long seenGuide;
+    private long seenGuide, seenRoute;
     private boolean seenGuideActive;
 
     @Override public void tick(long frameNanos) {
         if (NavGuide.updatedAt != seenGuide || NavGuide.active != seenGuideActive) {   // next turn changed
             seenGuide = NavGuide.updatedAt; seenGuideActive = NavGuide.active; dirty = true;
         }
+        if (Route.updatedAt != seenRoute) { seenRoute = Route.updatedAt; dirty = true; }   // route line changed
         if (dirty || animating) { dirty = false; invalidate(); }
     }
 
@@ -285,6 +286,7 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
                 }
             }
         }
+        drawRoute(c, X, Y, n * 256.0, f);
         c.restore();
         if (fading) animating = true;
         prefetch(z, max, tx0, tx1, ty0, ty1, f);
@@ -367,6 +369,31 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         c.drawText(attr, w - attrText.measureText(attr) - 12 * s, h - 9 * s, attrText);
 
         c.drawRoundRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, radius, radius, edge);
+    }
+
+    // ---- Route line ---------------------------------------------------------------------------------
+
+    private final android.graphics.Path routePath = new android.graphics.Path();
+    private final Paint routeLine = Ui.stroke(0xFF3B8BFF, 1), routeEdge = Ui.stroke(0xFF0B4FB3, 1);
+    {
+        for (Paint p : new Paint[]{routeLine, routeEdge}) { p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); }
+    }
+
+    /** The route from the car onwards, in the tile drawing's coordinates (tile pixels around the car). */
+    private void drawRoute(Canvas c, double X, double Y, double world, float f) {
+        double[] rx = Route.mx, ry = Route.my;
+        if (rx == null || ry == null || rx.length < 2) return;
+        int from = Math.max(0, Math.min(Route.nearest, rx.length - 2));
+        routePath.reset();
+        for (int i = from; i < rx.length; i++) {
+            float x = (float) (rx[i] * world - X), y = (float) (ry[i] * world - Y);
+            if (i == from) routePath.moveTo(x, y); else routePath.lineTo(x, y);
+        }
+        float s = Ui.s;
+        routeEdge.setStrokeWidth(13 * s / f);
+        routeLine.setStrokeWidth(8.5f * s / f);
+        c.drawPath(routePath, routeEdge);
+        c.drawPath(routePath, routeLine);
     }
 
     // ---- Next turn while Google Maps navigates ----------------------------------------------------

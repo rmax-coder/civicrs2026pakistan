@@ -241,6 +241,7 @@ final class Nav implements LocationListener {
         if (l.hasAltitude()) { altitude = l.getAltitude(); hasAltitude = true; }
         if (gps) lastGpsNanos = arrival;
         lastLat = fixLat; lastLon = fixLon;
+        if (gps) Route.onFix(ctx, fixLat, fixLon);
 
         // Fade from what was on screen to the new fix's prediction.
         offN = offE = 0; offSpeed = 0; offBearing = 0; offNanos = arrival;

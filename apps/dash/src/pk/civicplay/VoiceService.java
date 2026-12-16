@@ -364,6 +364,11 @@ public class VoiceService extends Service {
             if (destination == null || destination.trim().isEmpty()) return "No destination given";
             final String d = destination.trim().equalsIgnoreCase("home") ? homeDest
                 : destination.trim().equalsIgnoreCase("work") ? workDest : destination.trim();
+            // The route line is drawn by the Home screen, which runs in the main process.
+            try {
+                sendBroadcast(new Intent("pk.civicplay.ROUTE").setPackage(getPackageName()).putExtra("dest", d)
+                    .putExtra("label", destination.trim().equalsIgnoreCase("home") ? "Home" : destination.trim().equalsIgnoreCase("work") ? "Work" : d));
+            } catch (Throwable ignored) { }
             final Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(d) + "&mode=d"))
                 .setPackage(Cfg.MAPS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             return start(i) ? "Navigation to " + d + " started in Google Maps" : "Could not open Google Maps";

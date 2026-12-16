@@ -72,6 +72,7 @@ final class NavGuide {
             && (no.flags & Notification.FLAG_ONGOING_EVENT) == 0) return;
         active = false;
         title = text = sub = null;
+        Route.mapsEnded();
         arrow = null;
     }
 

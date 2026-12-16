@@ -46,6 +46,16 @@ final class Cfg {
     /** Changes every time a setting is saved, so screens know to refresh. */
     static int version(Context c) { return p(c).getInt("ver", 0); }
 
+    /** A saved spot ("home" or "work") for the route line: where the car was when it was saved. */
+    static boolean hasSpot(Context c, String name) { return p(c).contains(name + "SpotLat"); }
+    static double[] spot(Context c, String name) {
+        return new double[]{Double.longBitsToDouble(p(c).getLong(name + "SpotLat", 0)), Double.longBitsToDouble(p(c).getLong(name + "SpotLon", 0))};
+    }
+    static void setSpot(Context c, String name, double lat, double lon) {
+        p(c).edit().putLong(name + "SpotLat", Double.doubleToLongBits(lat)).putLong(name + "SpotLon", Double.doubleToLongBits(lon))
+            .putInt("ver", p(c).getInt("ver", 0) + 1).apply();
+    }
+
     static void put(Context c, String key, Object v) {
         SharedPreferences.Editor e = p(c).edit();
         if (v instanceof Boolean) e.putBoolean(key, (Boolean) v);

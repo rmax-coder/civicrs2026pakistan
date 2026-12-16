@@ -135,6 +135,20 @@ public class SettingsActivity extends Activity {
     }
 
     /** A row that cycles through choices on each tap. */
+    /** "Home spot: Set to here": saves where the car is, so the Home button can draw the route line. */
+    private void spotRow(final String name, final String label) {
+        boolean has = Cfg.hasSpot(this, name);
+        row(label + " spot for route line", has ? "Saved · tap to set to here" : "Tap to set to here", has ? Ui.GREEN : Ui.BLUE, new Runnable() {
+            @Override public void run() {
+                Nav n = Nav.get(SettingsActivity.this);
+                if (!n.hasFix) { android.widget.Toast.makeText(SettingsActivity.this, "Waiting for GPS: try again in a moment", android.widget.Toast.LENGTH_LONG).show(); return; }
+                Cfg.setSpot(SettingsActivity.this, name, n.fixLat, n.fixLon);
+                android.widget.Toast.makeText(SettingsActivity.this, label + " spot saved here", android.widget.Toast.LENGTH_SHORT).show();
+                build();
+            }
+        });
+    }
+
     private void cycle(String title, final String key, final int[] values, final String[] names, int current) {
         int idx = 0;
         for (int i = 0; i < values.length; i++) if (values[i] == current) idx = i;
@@ -213,6 +227,8 @@ public class SettingsActivity extends Activity {
         row("Work button goes to", destName(Cfg.workDest(this), "Work"), Ui.TEXT2, new Runnable() {
             @Override public void run() { editDest("Work button goes to", "workDest", Cfg.workDest(SettingsActivity.this), "Work"); }
         });
+        spotRow("home", "Home");
+        spotRow("work", "Work");
         row("Map opens", appName(Cfg.navApp(this)), Ui.TEXT2, new Runnable() {
             @Override public void run() { pickApp("Map opens", "navPkg"); }
         });

@@ -455,6 +455,7 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
      */
     void navigate(String dest, String what) {
         if (dest == null || dest.trim().isEmpty()) dest = what;
+        Route.start(this, dest, what);   // the route line on the Home map
         Intent nav = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + Uri.encode(dest.trim()) + "&mode=d"))
             .setPackage(Cfg.MAPS);
         if (tryStart(nav)) return;

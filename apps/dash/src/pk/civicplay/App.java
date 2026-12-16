@@ -28,6 +28,13 @@ public class App extends Application {
         // Only the Home screen's own crashes count towards its safe mode, not the ":voice" process.
         String proc = android.os.Build.VERSION.SDK_INT >= 28 ? getProcessName() : getPackageName();
         if (proc != null && proc.endsWith(":voice")) return;
+        try {   // route requests from Hey Claude (another process)
+            registerReceiver(new android.content.BroadcastReceiver() {
+                @Override public void onReceive(android.content.Context c, android.content.Intent i) {
+                    Route.start(c, i.getStringExtra("dest"), i.getStringExtra("label"));
+                }
+            }, new android.content.IntentFilter("pk.civicplay.ROUTE"));
+        } catch (Throwable t) { Log.w(Ui.TAG, "route receiver: " + t); }
         try { Dua.watch(this); } catch (Throwable t) { Log.w(Ui.TAG, "dua watch: " + t); }
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
