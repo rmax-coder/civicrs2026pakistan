@@ -83,6 +83,9 @@ final class Nav implements LocationListener {
 
     // Trip.
     double tripMeters;
+    /** Distance driven today and this week (Monday to Sunday), kept across restarts. */
+    double dayMeters, weekMeters;
+    private int dayKey, weekKey;
     float tripMax;
     long tripMovingMs;
     private long lastSave;
@@ -99,12 +102,26 @@ final class Nav implements LocationListener {
         SharedPreferences p = Cfg.p(c);
         lastLat = Double.longBitsToDouble(p.getLong("lastLat", Double.doubleToLongBits(DEFAULT_LAT)));
         lastLon = Double.longBitsToDouble(p.getLong("lastLon", Double.doubleToLongBits(DEFAULT_LON)));
+        dayKey = p.getInt("dayKey", 0); weekKey = p.getInt("weekKey", 0);
+        dayMeters = p.getFloat("dayMeters", 0); weekMeters = p.getFloat("weekMeters", 0);
+        rollOver();
         long last = p.getLong("tripLast", 0);
         if (System.currentTimeMillis() - last < 3 * 3600 * 1000L) {
             tripMeters = p.getFloat("tripMeters", 0);
             tripMax = p.getFloat("tripMax", 0);
             tripMovingMs = p.getLong("tripMoving", 0);
         }
+    }
+
+    /** Starts today's and this week's counts afresh when the day or the week has changed. */
+    void rollOver() {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        int d = c.get(java.util.Calendar.YEAR) * 1000 + c.get(java.util.Calendar.DAY_OF_YEAR);
+        c.setFirstDayOfWeek(java.util.Calendar.MONDAY);
+        c.setMinimalDaysInFirstWeek(4);
+        int w = c.getWeekYear() * 100 + c.get(java.util.Calendar.WEEK_OF_YEAR);
+        if (d != dayKey) { dayKey = d; dayMeters = 0; }
+        if (w != weekKey) { weekKey = w; weekMeters = 0; }
     }
 
     void addListener(Listener l) { if (!listeners.contains(l)) listeners.add(l); }
@@ -223,6 +240,9 @@ final class Nav implements LocationListener {
             if (speed > MOVING && moved < 90f * dtFix + 30f) {
                 tripMeters += moved;
                 tripMovingMs += (long) (dtFix * 1000);
+                rollOver();
+                dayMeters += moved;
+                weekMeters += moved;
             }
         }
         if (gps && speed * 3.6f > tripMax && l.getAccuracy() < 40) tripMax = speed * 3.6f;
@@ -262,7 +282,9 @@ final class Nav implements LocationListener {
             Cfg.p(ctx).edit()
                 .putLong("lastLat", Double.doubleToLongBits(fixLat)).putLong("lastLon", Double.doubleToLongBits(fixLon))
                 .putFloat("tripMeters", (float) tripMeters).putFloat("tripMax", tripMax).putLong("tripMoving", tripMovingMs)
-                .putLong("tripLast", wall).apply();
+                .putLong("tripLast", wall)
+                .putFloat("dayMeters", (float) dayMeters).putFloat("weekMeters", (float) weekMeters)
+                .putInt("dayKey", dayKey).putInt("weekKey", weekKey).apply();
         }
         lookUpRoad();
         for (int i = listeners.size() - 1; i >= 0; i--) listeners.get(i).onNavChanged();

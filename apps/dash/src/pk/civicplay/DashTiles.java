@@ -216,7 +216,16 @@ final class DashTiles {
             return Math.round(v * 10);
         }
 
-        @Override boolean changed() { return tripTenths() != drawnTrip || nav.tripMovingMs / 60000 != drawnDrive; }
+        private long periodKey() {
+            double f = mph ? 1 / 1609.344 : 1 / 1000.0;
+            return Math.round(nav.dayMeters * f * 10) * 100000 + Math.round(nav.weekMeters * f);
+        }
+        private long drawnPeriod = -1, periodTextKey = -2;
+        private String periodText = "";
+
+        @Override boolean changed() {
+            return tripTenths() != drawnTrip || nav.tripMovingMs / 60000 != drawnDrive || periodKey() != drawnPeriod;
+        }
 
         @Override void draw(Canvas c, int w, int h, float s) {
             float pad = 24 * s;
@@ -234,7 +243,16 @@ final class DashTiles {
             c.drawText("DRIVING", pad, h * 0.55f + 6 * s, label);
             Ui.drawFit(c, driveText, pad, h * 0.71f + 6 * s, value, max);
             c.drawText(Ui.fit("hours : minutes", sub, max), pad, h * 0.79f + 6 * s, sub);
-            drawnTrip = t; drawnDrive = d;
+            // Today and this week, small, along the bottom.
+            nav.rollOver();
+            long pk = periodKey();
+            if (pk != periodTextKey) {
+                periodTextKey = pk;
+                double f = mph ? 1 / 1609.344 : 1 / 1000.0;
+                periodText = String.format(Locale.US, "Today %.1f · Week %d %s", nav.dayMeters * f, Math.round(nav.weekMeters * f), mph ? "mi" : "km");
+            }
+            Ui.drawFit(c, periodText, pad, h - 20 * s, sub, max);
+            drawnTrip = t; drawnDrive = d; drawnPeriod = pk;
         }
 
         private final Runnable reset = new Runnable() {
