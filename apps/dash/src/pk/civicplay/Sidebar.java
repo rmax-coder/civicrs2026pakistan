@@ -33,7 +33,7 @@ final class Sidebar extends View implements Apps.Listener {
     private final TextPaint net = Ui.text(Ui.bold, 12, Ui.WHITE);
     /** One button in the dock. */
     static final class Item {
-        static final int HOME = 0, WORK = 1, APP = 2, CLAUDE = 3;
+        static final int HOME = 0, WORK = 1, APP = 2, CLAUDE = 3, SETTINGS = 4;
         final int kind;
         final String label, pkg;
         Apps.Entry entry;   // the installed app, if any
@@ -86,20 +86,22 @@ final class Sidebar extends View implements Apps.Listener {
 
     private float iconSize() {
         float s = Ui.s;
-        return vertical ? Math.min(getWidth() - 34 * s, 58 * s) : Math.min(getHeight() - 40 * s, 58 * s);
+        return vertical ? Math.min(getWidth() - 34 * s, 54 * s) : Math.min(getHeight() - 40 * s, 58 * s);
     }
 
     /** Space one button takes: icon, label and gap. */
-    private float pitch() { return iconSize() + 32 * Ui.s; }
+    private float pitch() { return iconSize() + 30 * Ui.s; }
 
     private void rebuildItems(int n) {
         shown.clear();
         Item[] fixed = {new Item(Item.HOME, "Home", null), new Item(Item.WORK, "Work", null),
             new Item(Item.CLAUDE, "Claude", null),
-            new Item(Item.APP, "YouTube", Cfg.YOUTUBE), new Item(Item.APP, "Netflix", Cfg.NETFLIX)};
+            new Item(Item.APP, "YouTube", Cfg.YOUTUBE), new Item(Item.APP, "Netflix", Cfg.NETFLIX),
+            new Item(Item.SETTINGS, "CivicPlay", null)};
         for (Item it : fixed) {
             if (shown.size() >= n) break;
             if (it.pkg != null) it.entry = apps.findPackage(it.pkg);
+            if (it.kind == Item.SETTINGS) it.entry = apps.self();
             shown.add(it);
         }
         if (Cfg.dockApps(getContext())) {
@@ -291,9 +293,10 @@ final class Sidebar extends View implements Apps.Listener {
                 if (p == -1) l.toggleDashboard();
                 else if (p >= 0 && p < shown.size()) {
                     Item it = shown.get(p);
-                    if (it.kind == Item.HOME) l.navigate(Cfg.homeDest(getContext()), "Home");
-                    else if (it.kind == Item.WORK) l.navigate(Cfg.workDest(getContext()), "Work");
+                    if (it.kind == Item.HOME) l.routeTo(Cfg.homeDest(getContext()), "Home");
+                    else if (it.kind == Item.WORK) l.routeTo(Cfg.workDest(getContext()), "Work");
                     else if (it.kind == Item.CLAUDE) l.askClaude();
+                    else if (it.kind == Item.SETTINGS) l.openSettings();
                     else if (it.entry != null) l.launch(it.entry, this, slots.get(p));
                     else l.openOrInstall(it.pkg, it.label);
                 }

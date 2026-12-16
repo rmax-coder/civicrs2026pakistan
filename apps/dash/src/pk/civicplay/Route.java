@@ -36,6 +36,9 @@ final class Route {
     /** The point of the route nearest the car: the line is drawn from here on. */
     static volatile int nearest;
     static double destLat = Double.NaN, destLon = Double.NaN;
+    static volatile double totalMetres, totalSeconds;
+    /** Metres from each route point to the end. */
+    static volatile double[] toEnd;
     static String destName;
     private static long fetchedAt, startedAt;
     private static int offRouteFixes;
@@ -49,19 +52,25 @@ final class Route {
      * Starts a route to a destination given as text: "Home" or "Work" (the saved spots, see Settings),
      * an address, or a place name. Does nothing visible if the place cannot be found.
      */
-    static void start(final Context ctx, final String query, final String label) {
+    static void start(Context ctx, String query, String label) { start(ctx, query, label, null); }
+
+    /** As above; onFail runs on the main thread if the place or a route cannot be found. */
+    static void start(final Context ctx, final String query, final String label, final Runnable onFail) {
         final Context c = ctx.getApplicationContext();
         clear();
         startedAt = SystemClock.uptimeMillis();
         new Thread(new Runnable() {
             @Override public void run() {
                 double[] d = resolve(c, query, label);
-                if (d == null) { Log.e(Ui.TAG, "route: no place found for " + query); return; }
+                if (d == null) { Log.e(Ui.TAG, "route: no place found for " + query); fail(onFail); return; }
                 destLat = d[0]; destLon = d[1]; destName = label != null ? label : query;
                 fetch(c);
+                if (mx == null) fail(onFail);
             }
         }, "route").start();
     }
+
+    private static void fail(Runnable r) { if (r != null) App.MAIN.post(r); }
 
     /** Coordinates for the destination, or null. */
     static double[] resolve(Context c, String query, String label) {
@@ -112,7 +121,10 @@ final class Route {
             JSONObject o = new JSONObject(body);
             JSONArray routes = o.optJSONArray("routes");
             if (routes == null || routes.length() == 0) { Log.e(Ui.TAG, "route: none " + o.optString("code")); return; }
-            decode(routes.getJSONObject(0).getString("geometry"));
+            JSONObject r0 = routes.getJSONObject(0);
+            totalMetres = r0.optDouble("distance", 0);
+            totalSeconds = r0.optDouble("duration", 0);
+            decode(r0.getString("geometry"));
             Log.e(Ui.TAG, "route: " + mx.length + " points to " + destName);
         } catch (Throwable t) {
             Log.e(Ui.TAG, "route: " + t);
@@ -137,6 +149,9 @@ final class Route {
             double la = Math.toRadians(Math.max(-85, Math.min(85, lats[k])));
             y[k] = (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2;
         }
+        double[] rest = new double[n];
+        for (int k = n - 2; k >= 0; k--) rest[k] = rest[k + 1] + metres(lats[k], lons[k], lats[k + 1], lons[k + 1]);
+        toEnd = rest;
         nearest = 0;
         my = y;
         mx = x;
@@ -194,8 +209,22 @@ final class Route {
         if (active() && SystemClock.uptimeMillis() - startedAt > 20000) clear();
     }
 
+    /** Metres left to drive, or -1. */
+    static double metresLeft() {
+        double[] r = toEnd;
+        if (r == null || r.length == 0) return -1;
+        return r[Math.max(0, Math.min(nearest, r.length - 1))];
+    }
+
+    /** Minutes left at the route's own average speed, or -1. */
+    static int minutesLeft() {
+        double m = metresLeft();
+        if (m < 0 || totalMetres <= 0) return -1;
+        return (int) Math.max(1, Math.round(totalSeconds * (m / totalMetres) / 60));
+    }
+
     static void clear() {
-        mx = null; my = null; nearest = 0; offRouteFixes = 0;
+        mx = null; my = null; toEnd = null; nearest = 0; offRouteFixes = 0;
         destLat = destLon = Double.NaN;
         updatedAt = SystemClock.uptimeMillis();
     }

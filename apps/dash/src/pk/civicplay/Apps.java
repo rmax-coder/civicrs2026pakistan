@@ -123,6 +123,12 @@ final class Apps {
 
     Entry find(String key) { return byKey.get(key); }
 
+    /** CivicPlay's own entry (opens its settings), as shown on the app pages. */
+    Entry self() {
+        for (Entry e : all) if (e.internal()) return e;
+        return null;
+    }
+
     Entry findPackage(String pkg) {
         if (pkg == null) return null;
         for (Entry e : all) if (pkg.equals(e.pkg) && !e.internal()) return e;

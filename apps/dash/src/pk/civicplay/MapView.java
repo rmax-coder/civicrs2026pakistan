@@ -348,8 +348,11 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
             top = chipR.bottom + 8 * s;
         }
         String road = nav.road;
+        routeR.setEmpty();
         if (NavGuide.active) {
             drawTurn(c, m, top, w - 2 * m - bs - 16 * s, s, light);
+        } else if (Route.active()) {
+            drawRouteCard(c, m, top, w - 2 * m - bs - 16 * s, s);
         } else if (road != null && nav.hasFix && st.live) {
             float maxW = w - 2 * m - bs - 60 * s;
             if (!road.equals(roadSrc) || maxW != roadFitW) { roadSrc = road; roadFitW = maxW; roadFit = Ui.fit(road, roadText, maxW); }
@@ -436,6 +439,37 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
         if (t != null) { c.drawText(Ui.fit(t, turnDist, textW), textX, ty, turnDist); ty += 28 * s; }
         if (turnFitX != null) { c.drawText(turnFitX, textX, ty, turnText); ty += 22 * s; }
         if (turnFitS != null) c.drawText(turnFitS, textX, ty, turnSub);
+    }
+
+    private final RectF routeR = new RectF();
+    private TextPaint routeBig, routeSmall;
+    private long routeKey = -1;
+    private String routeTop = "", routeSub = "";
+
+    /** "Home · 5.2 km" and "12 min · tap to end", on blue. Tapping it ends the route. */
+    private void drawRouteCard(Canvas c, float x, float y, float maxW, float s) {
+        if (routeBig == null || routeBig.getTextSize() != 24 * s) {
+            routeBig = Ui.text(Ui.bold, 24 * s, Ui.WHITE);
+            routeSmall = Ui.text(Ui.medium, 15 * s, 0xE6FFFFFF);
+        }
+        double left = Route.metresLeft();
+        int min = Route.minutesLeft();
+        long key = Math.round(left / 100) * 10000 + min;
+        if (key != routeKey) {
+            routeKey = key;
+            String dist = left < 0 ? "" : left >= 10000 ? Math.round(left / 1000) + " km" : String.format(java.util.Locale.US, "%.1f km", left / 1000);
+            routeTop = (Route.destName == null ? "Route" : Route.destName) + (dist.isEmpty() ? "" : " · " + dist);
+            routeSub = (min > 0 ? min + " min · " : "") + "tap to end";
+        }
+        float pad = 16 * s, w = Math.min(maxW, Math.max(routeBig.measureText(routeTop), routeSmall.measureText(routeSub)) + 2 * pad);
+        float h = 74 * s, r = 20 * s;
+        routeR.set(x, y, x + w, y + h);
+        c.drawRoundRect(routeR.left, routeR.top + 3 * s, routeR.right, routeR.bottom + 4 * s, r, r, btnShadow);
+        turnBg.setColor(0xF20A63D6);
+        c.drawRoundRect(routeR, r, r, turnBg);
+        turnBg.setColor(0xF2106B3E);
+        c.drawText(Ui.fit(routeTop, routeBig, w - 2 * pad), x + pad, y + pad + 22 * s, routeBig);
+        c.drawText(Ui.fit(routeSub, routeSmall, w - 2 * pad), x + pad, y + pad + 46 * s, routeSmall);
     }
 
     private static boolean eq(String a, String b) { return a == null ? b == null : a.equals(b); }
@@ -567,6 +601,8 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
             userZoom = Math.min(userZoom + 0.6f, 3f); userZoomAt = SystemClock.uptimeMillis();
         } else if (hit(minusR, x, y)) {
             userZoom = Math.max(userZoom - 0.6f, -5f); userZoomAt = SystemClock.uptimeMillis();
+        } else if (hit(routeR, x, y)) {
+            Route.clear();
         } else if (hit(chipR, x, y) && !nav.permitted()) {
             if (getContext() instanceof Launcher) ((Launcher) getContext()).askLocation(true);
         } else if (hit(chipR, x, y) && nav.hasGpsHardware() && !nav.gpsOn()) {

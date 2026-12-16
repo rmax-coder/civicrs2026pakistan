@@ -455,6 +455,18 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
      * Starts Google Maps turn-by-turn navigation. "Home" and "Work" are the places saved in Google
      * Maps; any other text is searched like an address or place name.
      */
+    /** Home and Work buttons: the route on this launcher's own map, no app switch. */
+    void routeTo(final String dest, final String what) {
+        if (root != null) { if (root.sheet.showing()) root.sheet.hide(); root.pager.goTo(0, true); }
+        toast("Route to " + what + "…");
+        Route.start(this, dest == null || dest.trim().isEmpty() ? what : dest, what, new Runnable() {
+            @Override public void run() {   // place not found, or no route: let Google Maps do it
+                toast("No route found to " + what + ": opening Google Maps");
+                navigate(dest, what);
+            }
+        });
+    }
+
     void navigate(String dest, String what) {
         if (dest == null || dest.trim().isEmpty()) dest = what;
         Route.start(this, dest, what);   // the route line on the Home map
