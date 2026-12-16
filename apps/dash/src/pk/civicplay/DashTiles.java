@@ -211,7 +211,7 @@ final class DashTiles {
             if (pk != periodTextKey) {
                 periodTextKey = pk;
                 double f = mph ? 1 / 1609.344 : 1 / 1000.0;
-                periodText = String.format(Locale.US, "Today %.1f · Week %d %s", nav.dayMeters * f, Math.round(nav.weekMeters * f), mph ? "mi" : "km");
+                periodText = String.format(Locale.US, "Today %.1f · Week %d", nav.dayMeters * f, Math.round(nav.weekMeters * f));
             }
             Ui.drawFit(c, periodText, pad, h - 20 * s, sub, max);
             drawnTrip = t; drawnDrive = d; drawnPeriod = pk;
