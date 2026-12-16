@@ -67,12 +67,12 @@ final class DashboardPage extends ViewGroup implements Pager.Page {
             int colW = w - 2 * pad - gap - mapW;
             int mapX = dockOnRight ? pad : w - pad - mapW;      // the tiles sit next to the dock
             int colX = dockOnRight ? pad + mapW + gap : pad;
-            int speedH = Math.round((ih - gap) * 0.26f), lowH = ih - gap - speedH;   // the speed is just a number now
-            int half = (colW - gap) / 2;
+            // Packed at the top, no boxes: the speed, then trip and time on one row, then the compass.
+            int speedH = Math.round(110 * s), tripH = Math.round(56 * s), compassH = Math.round(150 * s);
             place(map, mapX, pad, mapW, ih, measure);
             place(speed, colX, pad, colW, speedH, measure);
-            place(trip, colX, pad + speedH + gap, half, lowH, measure);
-            place(compass, colX + half + gap, pad + speedH + gap, colW - half - gap, lowH, measure);
+            place(trip, colX, pad + speedH, colW, tripH, measure);
+            place(compass, colX, pad + speedH + tripH + gap, colW, compassH, measure);
         } else {
             int mapH = Math.round((ih - gap) * 0.6f), rowH = ih - gap - mapH;
             int third = (w - 2 * pad - 2 * gap) / 3;

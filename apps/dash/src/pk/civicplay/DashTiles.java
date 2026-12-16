@@ -164,7 +164,7 @@ final class DashTiles {
         private long tripKey = -1, driveKey = -1, drawnTrip = -2, drawnDrive = -2;
         private String tripText = "", driveText = "", unitText = "";
 
-        Trip(Context c) { super(c); restyle(); }
+        Trip(Context c) { super(c); plain = true; restyle(); }
 
         @Override void restyle() {
             super.restyle();
@@ -189,31 +189,20 @@ final class DashTiles {
             return tripTenths() != drawnTrip || nav.tripMovingMs / 60000 != drawnDrive || periodKey() != drawnPeriod;
         }
 
+        /** One row, no labels: the trip distance, then the driving time (hours:minutes). */
         @Override void draw(Canvas c, int w, int h, float s) {
-            float pad = 24 * s;
+            float pad = 10 * s;
             long t = tripTenths(), d = nav.tripMovingMs / 60000;
             if (t != tripKey) {
                 tripKey = t;
-                tripText = t < 1000 ? String.format(Locale.US, "%.1f", t / 10.0) : String.valueOf(t / 10);
-                unitText = mph ? "miles this trip" : "km this trip";
+                tripText = (t < 1000 ? String.format(Locale.US, "%.1f", t / 10.0) : String.valueOf(t / 10)) + (mph ? " mi" : " km");
             }
             if (d != driveKey) { driveKey = d; driveText = (d / 60) + ":" + (d % 60 < 10 ? "0" : "") + (d % 60); }
-            float max = w - 2 * pad;
-            c.drawText("TRIP", pad, h * 0.11f + 6 * s, label);
-            Ui.drawFit(c, tripText, pad, h * 0.27f + 6 * s, value, max);
-            c.drawText(Ui.fit(unitText, sub, max), pad, h * 0.35f + 6 * s, sub);
-            c.drawText("DRIVING", pad, h * 0.55f + 6 * s, label);
-            Ui.drawFit(c, driveText, pad, h * 0.71f + 6 * s, value, max);
-            c.drawText(Ui.fit("hours : minutes", sub, max), pad, h * 0.79f + 6 * s, sub);
-            // Today and this week, small, along the bottom.
-            nav.rollOver();
+            value.setTextSize(Math.min(34 * s, h * 0.62f));
+            float base = h / 2f + value.getTextSize() * 0.36f, half = (w - 2 * pad) / 2f;
+            Ui.drawFit(c, tripText, pad, base, value, half - 8 * s);
+            Ui.drawFit(c, driveText, pad + half + 8 * s, base, value, half - 8 * s);
             long pk = periodKey();
-            if (pk != periodTextKey) {
-                periodTextKey = pk;
-                double f = mph ? 1 / 1609.344 : 1 / 1000.0;
-                periodText = String.format(Locale.US, "Today %.1f · Week %d", nav.dayMeters * f, Math.round(nav.weekMeters * f));
-            }
-            Ui.drawFit(c, periodText, pad, h - 20 * s, sub, max);
             drawnTrip = t; drawnDrive = d; drawnPeriod = pk;
         }
 
@@ -281,8 +270,8 @@ final class DashTiles {
         @Override void draw(Canvas c, int w, int h, float s) {
             if (!ticked || Float.isNaN(shown)) follow();
             boolean live = st.live;
-            float cx = w / 2f, cy = h * 0.38f;
-            float r = Math.min(w * 0.33f, h * 0.24f);
+            float r = Math.min(h * 0.40f, w * 0.24f);
+            float cx = 10 * s + r, cy = h / 2f;
             c.drawCircle(cx, cy, r, ring);
             // N, E, S, W marks inside the ring, and a red dot for north on it.
             for (int i = 0; i < 4; i++) {
@@ -319,9 +308,9 @@ final class DashTiles {
                 if (live) satsText = nav.satsUsed > 0 ? nav.satsUsed + " satellites" : "GPS fix";
                 else satsText = nav.satsSeen > 0 ? "Searching · " + nav.satsSeen : "Searching";
             }
-            float ty = cy + r + 44 * s;
-            Ui.drawCentered(c, dirText, cx, ty, big, w - 20 * s);
-            Ui.drawCentered(c, satsText, cx, ty + 30 * s, sub, w - 20 * s);
+            float tx = cx + r + 20 * s, tw = w - tx - 6 * s;
+            Ui.drawFit(c, dirText, tx, cy + 4 * s, big, tw);
+            Ui.drawFit(c, satsText, tx, cy + 30 * s, sub, tw);
             drawnAngle = Math.round(shown * 4); drawnSats = sats; drawnLive = live;
         }
     }
