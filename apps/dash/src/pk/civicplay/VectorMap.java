@@ -410,41 +410,53 @@ final class VectorMap {
                 halo.setTextSize(size);
                 halo.setStrokeWidth(size * 0.28f);
                 float tw = tp.measureText(name);
-                Path p = path(f, false);
-                pm.setPath(p, false);
-                float len = pm.getLength();
-                if (len < tw + size * 2) continue;
-                float start = (len - tw) / 2;
-                // Text reads left to right: flip the line if it runs the other way.
-                pm.getPosTan(start, pos, null);
-                float x0 = pos[0], y0 = pos[1];
-                pm.getPosTan(start + tw, pos, null);
-                if (pos[0] < x0) { p = reversed(f); pm.setPath(p, false); }
-                // Somewhere along the road where it fits inside the tile, is not too curved, and is not
-                // on top of another label: the middle first, then towards either end.
-                for (float frac : PLACES_ALONG) {
-                    float at = (len - tw) * frac;
-                    float bl = Float.MAX_VALUE, bt0 = Float.MAX_VALUE, br = -Float.MAX_VALUE, bb = -Float.MAX_VALUE;
-                    float lastAngle = Float.NaN;
-                    boolean ok = true;
-                    for (int i = 0; i <= 6 && ok; i++) {
-                        pm.getPosTan(at + tw * i / 6f, pos, tan);
-                        float a = (float) Math.toDegrees(Math.atan2(tan[1], tan[0]));
-                        if (!Float.isNaN(lastAngle) && Math.abs(Ui.angleDiff(a, lastAngle)) > 32) ok = false;
-                        lastAngle = a;
-                        // (Not RectF.union(x, y): it misses an edge when the points only move one way.)
-                        bl = Math.min(bl, pos[0]); br = Math.max(br, pos[0]); bt0 = Math.min(bt0, pos[1]); bb = Math.max(bb, pos[1]);
+                // Each piece of the road on its own, longest first.
+                List<float[]> parts = parts(f);
+                java.util.Collections.sort(parts, new java.util.Comparator<float[]>() {
+                    @Override public int compare(float[] a, float[] b) { return Float.compare(lengthOf(b), lengthOf(a)); }
+                });
+                boolean placed = false;
+                for (float[] part : parts) {
+                    if (placed) break;
+                    Path fwd = line(part, false), rev = line(part, true);
+                    pm.setPath(fwd, false);
+                    float len = pm.getLength();
+                    if (len < tw + size * 2) continue;
+                    // Somewhere along it where it fits inside the tile, is not too curved, and is not
+                    // on top of another label: the middle first, then towards either end.
+                    for (float frac : PLACES_ALONG) {
+                        float at = (len - tw) * frac;
+                        // Text reads left to right: where the road runs right to left here, use it backwards.
+                        pm.setPath(fwd, false);
+                        pm.getPosTan(at, pos, null);
+                        float x0 = pos[0];
+                        pm.getPosTan(at + tw, pos, null);
+                        Path p = fwd;
+                        if (pos[0] < x0) { p = rev; at = len - at - tw; pm.setPath(rev, false); }
+                        float bl = Float.MAX_VALUE, bt0 = Float.MAX_VALUE, br = -Float.MAX_VALUE, bb = -Float.MAX_VALUE;
+                        float lastAngle = Float.NaN;
+                        boolean ok = true;
+                        for (int i = 0; i <= 6 && ok; i++) {
+                            pm.getPosTan(at + tw * i / 6f, pos, tan);
+                            float a = (float) Math.toDegrees(Math.atan2(tan[1], tan[0]));
+                            if (!Float.isNaN(lastAngle) && Math.abs(Ui.angleDiff(a, lastAngle)) > 32) ok = false;
+                            if (Math.abs(a) > 100) ok = false;   // would read upside down
+                            lastAngle = a;
+                            // (Not RectF.union(x, y): it misses an edge when the points only move one way.)
+                            bl = Math.min(bl, pos[0]); br = Math.max(br, pos[0]); bt0 = Math.min(bt0, pos[1]); bb = Math.max(bb, pos[1]);
+                        }
+                        if (!ok) continue;
+                        RectF box = new RectF(bl - size * 0.7f, bt0 - size * 0.7f, br + size * 0.7f, bb + size * 0.7f);
+                        if (box.left < 2 || box.top < 2 || box.right > SIZE - 2 || box.bottom > SIZE - 2) continue;
+                        if (collides(box)) continue;
+                        taken.add(box);
+                        named.add(name);
+                        float dy = size * 0.35f;
+                        c.drawTextOnPath(name, p, at, dy, halo);
+                        c.drawTextOnPath(name, p, at, dy, tp);
+                        placed = true;
+                        break;
                     }
-                    if (!ok) continue;
-                    RectF box = new RectF(bl - size * 0.7f, bt0 - size * 0.7f, br + size * 0.7f, bb + size * 0.7f);
-                    if (box.left < 2 || box.top < 2 || box.right > SIZE - 2 || box.bottom > SIZE - 2) continue;
-                    if (collides(box)) continue;
-                    taken.add(box);
-                    named.add(name);
-                    float dy = size * 0.35f;
-                    c.drawTextOnPath(name, p, at, dy, halo);
-                    c.drawTextOnPath(name, p, at, dy, tp);
-                    break;
                 }
             }
         }
@@ -532,6 +544,50 @@ final class VectorMap {
                 }
             }
             return p;
+        }
+
+        /** A line feature's pieces, each as x, y, x, y... in canvas pixels. */
+        List<float[]> parts(Feature f) {
+            List<float[]> out = new ArrayList<>();
+            int[] g = f.geometry;
+            int cx = 0, cy = 0, i = 0;
+            float[] cur = null;
+            int n = 0;
+            while (i < g.length) {
+                int cmd = g[i] & 7, count = g[i] >>> 3;
+                i++;
+                if (cmd == 7) continue;
+                for (int k = 0; k < count && i + 1 < g.length; k++) {
+                    cx += Mvt.unzig(g[i]); cy += Mvt.unzig(g[i + 1]);
+                    i += 2;
+                    if (cmd == 1) {
+                        if (cur != null && n >= 4) out.add(java.util.Arrays.copyOf(cur, n));
+                        cur = new float[Math.max(16, g.length)];
+                        n = 0;
+                    }
+                    if (cur == null) continue;
+                    if (n + 2 > cur.length) cur = java.util.Arrays.copyOf(cur, cur.length * 2);
+                    cur[n++] = cx * scale - ox; cur[n++] = cy * scale - oy;
+                }
+            }
+            if (cur != null && n >= 4) out.add(java.util.Arrays.copyOf(cur, n));
+            return out;
+        }
+
+        static Path line(float[] pts, boolean backwards) {
+            Path p = new Path();
+            int m = pts.length / 2;
+            for (int k = 0; k < m; k++) {
+                int j = backwards ? m - 1 - k : k;
+                if (k == 0) p.moveTo(pts[2 * j], pts[2 * j + 1]); else p.lineTo(pts[2 * j], pts[2 * j + 1]);
+            }
+            return p;
+        }
+
+        static float lengthOf(float[] pts) {
+            float d = 0;
+            for (int k = 2; k + 1 < pts.length; k += 2) d += (float) Math.hypot(pts[k] - pts[k - 2], pts[k + 1] - pts[k - 1]);
+            return d;
         }
 
         /** A line feature's path, last point first. */
