@@ -70,8 +70,9 @@ final class Glyph {
         NOZZLE.addRoundRect(new RectF(7.8f, 8.0f, 13.4f, 13.0f), 1.6f, 1.6f, Path.Direction.CW);
         NOZZLE.addRoundRect(new RectF(9.2f, 8.4f, 12.6f, 11.6f), 1.0f, 1.0f, Path.Direction.CCW);   // the guard's opening
         NOZZLE.moveTo(10.4f, 8.4f); NOZZLE.lineTo(11.6f, 8.4f); NOZZLE.lineTo(12.0f, 10.8f); NOZZLE.lineTo(11.0f, 10.8f); NOZZLE.close();
-        NOZZLE.moveTo(14.9f, 17.4f); NOZZLE.quadTo(13.1f, 21.0f, 14.6f, 24.0f); NOZZLE.lineTo(17.0f, 24.0f);
-        NOZZLE.quadTo(15.6f, 21.0f, 17.3f, 17.6f); NOZZLE.close();
+        // (Drawn clockwise like the rest: an opposite direction would cut a hole where it meets the handle.)
+        NOZZLE.moveTo(17.3f, 17.6f); NOZZLE.quadTo(15.6f, 21.0f, 17.0f, 24.0f); NOZZLE.lineTo(14.6f, 24.0f);
+        NOZZLE.quadTo(13.1f, 21.0f, 14.9f, 17.4f); NOZZLE.close();
         // Spark: six rounded rays, for Claude.
         android.graphics.Matrix m = new android.graphics.Matrix();
         for (int k = 0; k < 6; k++) {
