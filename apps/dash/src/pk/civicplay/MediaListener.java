@@ -5,7 +5,8 @@ import android.util.Log;
 
 /**
  * Exists so Android lets this launcher read other apps' media sessions ("notification access").
- * Notifications themselves are ignored. The system also re-binds this service at boot, which gives
+ * The only notification read is Google Maps' navigation one, for the next turn on the Home map
+ * (see NavGuide); all others are ignored. The system also re-binds this service at boot, which gives
  * the app an early start: it uses that to wake the steering-wheel button service.
  */
 public class MediaListener extends NotificationListenerService {
@@ -26,8 +27,19 @@ public class MediaListener extends NotificationListenerService {
         } catch (Throwable t) { return null; }
     }
 
+    @Override public void onNotificationPosted(android.service.notification.StatusBarNotification n) {
+        try { NavGuide.posted(this, n); } catch (Throwable t) { Log.w(Ui.TAG, "nav guide: " + t); }
+    }
+
+    @Override public void onNotificationRemoved(android.service.notification.StatusBarNotification n) {
+        try { NavGuide.removed(n); } catch (Throwable t) { Log.w(Ui.TAG, "nav guide: " + t); }
+    }
+
     @Override public void onListenerConnected() {
         connected = this;
+        try {   // navigation already running when the launcher started
+            for (android.service.notification.StatusBarNotification n : getActiveNotifications()) NavGuide.posted(this, n);
+        } catch (Throwable t) { Log.w(Ui.TAG, "nav guide: " + t); }
         Log.i(Ui.TAG, "notification listener connected");
         try {
             Media.get(this).attach();

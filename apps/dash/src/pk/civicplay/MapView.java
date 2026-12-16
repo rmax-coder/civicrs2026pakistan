@@ -125,7 +125,13 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
     @Override public void onTileLoaded() { dirty = true; }
     @Override public void onNavChanged() { dirty = true; }
 
+    private long seenGuide;
+    private boolean seenGuideActive;
+
     @Override public void tick(long frameNanos) {
+        if (NavGuide.updatedAt != seenGuide || NavGuide.active != seenGuideActive) {   // next turn changed
+            seenGuide = NavGuide.updatedAt; seenGuideActive = NavGuide.active; dirty = true;
+        }
         if (dirty || animating) { dirty = false; invalidate(); }
     }
 
@@ -340,7 +346,9 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
             top = chipR.bottom + 8 * s;
         }
         String road = nav.road;
-        if (road != null && nav.hasFix && st.live) {
+        if (NavGuide.active) {
+            drawTurn(c, m, top, w - 2 * m - bs - 16 * s, s, light);
+        } else if (road != null && nav.hasFix && st.live) {
             float maxW = w - 2 * m - bs - 60 * s;
             if (!road.equals(roadSrc) || maxW != roadFitW) { roadSrc = road; roadFitW = maxW; roadFit = Ui.fit(road, roadText, maxW); }
             float tw = roadText.measureText(roadFit);
@@ -360,6 +368,48 @@ final class MapView extends View implements Ticker.Tick, Tiles.Listener, Nav.Lis
 
         c.drawRoundRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, radius, radius, edge);
     }
+
+    // ---- Next turn while Google Maps navigates ----------------------------------------------------
+
+    private final Paint turnBg = Ui.fill(0xF2106B3E), turnIcon = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
+    private TextPaint turnDist, turnText, turnSub;
+    private String turnSrcT, turnSrcX, turnSrcS, turnFitX, turnFitS;
+    private float turnFitW = -1;
+    private final RectF turnR = new RectF(), iconR = new RectF();
+
+    /** A green card like the one in Google Maps: arrow, distance, then the instruction. */
+    private void drawTurn(Canvas c, float x, float y, float maxW, float s, boolean light) {
+        if (turnDist == null || turnDist.getTextSize() != 30 * s) {
+            turnDist = Ui.text(Ui.bold, 30 * s, Ui.WHITE);
+            turnText = Ui.text(Ui.semibold, 19 * s, Ui.WHITE);
+            turnSub = Ui.text(Ui.medium, 14 * s, 0xD9FFFFFF);
+            turnFitW = -1;
+        }
+        String t = NavGuide.title, x2 = NavGuide.text, sb = NavGuide.sub;
+        float w = Math.min(maxW, 430 * s);
+        float icon = 64 * s, pad = 16 * s, textX = x + pad + icon + 14 * s, textW = x + w - pad - textX;
+        if (!eq(t, turnSrcT) || !eq(x2, turnSrcX) || !eq(sb, turnSrcS) || textW != turnFitW) {
+            turnSrcT = t; turnSrcX = x2; turnSrcS = sb; turnFitW = textW;
+            turnFitX = x2 == null ? null : Ui.fit(x2, turnText, textW);
+            turnFitS = sb == null ? null : Ui.fit(sb, turnSub, textW);
+        }
+        float h = pad * 2 + Math.max(icon, 34 * s + (turnFitX != null ? 26 * s : 0) + (turnFitS != null ? 20 * s : 0));
+        turnR.set(x, y, x + w, y + h);
+        float r = 20 * s;
+        c.drawRoundRect(turnR.left, turnR.top + 3 * s, turnR.right, turnR.bottom + 4 * s, r, r, btnShadow);
+        c.drawRoundRect(turnR, r, r, turnBg);
+        Bitmap a = NavGuide.arrow;
+        if (a != null && !a.isRecycled()) {
+            iconR.set(x + pad, y + (h - icon) / 2, x + pad + icon, y + (h - icon) / 2 + icon);
+            c.drawBitmap(a, null, iconR, turnIcon);
+        }
+        float ty = y + pad + 28 * s;
+        if (t != null) { c.drawText(Ui.fit(t, turnDist, textW), textX, ty, turnDist); ty += 28 * s; }
+        if (turnFitX != null) { c.drawText(turnFitX, textX, ty, turnText); ty += 22 * s; }
+        if (turnFitS != null) c.drawText(turnFitS, textX, ty, turnSub);
+    }
+
+    private static boolean eq(String a, String b) { return a == null ? b == null : a.equals(b); }
 
     /**
      * Asks for the ring of tiles just outside the view (the car will be there in a moment), and for the
