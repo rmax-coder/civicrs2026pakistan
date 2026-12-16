@@ -171,6 +171,50 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
     static final long DOUBLE_HOME_MS = 1200;
     private long lastHomeAt;
 
+    /** The Fuel button: petrol used since the car started, economy now and for this drive. */
+    void showFuel() {
+        if (root == null) return;
+        java.util.Locale L = java.util.Locale.US;
+        float now = Fuel.kmPerL, avg = Fuel.averageKmPerL();
+        String title = String.format(L, "%.2f litres used since start", Fuel.litres);
+        String sub = (now < 0 ? "Now: idling (" + String.format(L, "%.1f", Fuel.rateLph) + " L per hour)"
+                : String.format(L, "Now: %.1f km/L", now))
+            + (avg < 0 ? "" : String.format(L, "  \u00b7  This drive: %.1f km/L over %.1f km", avg, Fuel.km));
+        java.util.List<Sheet.Action> a = new java.util.ArrayList<>();
+        a.add(new Sheet.Action("Refresh", Ui.BLUE, new Runnable() { @Override public void run() { showFuel(); } }));
+        a.add(new Sheet.Action("Start counting from zero", Ui.BLUE, new Runnable() {
+            @Override public void run() { Fuel.carStarted(); showFuel(); }
+        }));
+        final int scale = Cfg.fuelScale(this);
+        a.add(new Sheet.Action("Calibration: " + scale + "% (tap to change)", Ui.BLUE, new Runnable() {
+            @Override public void run() {
+                int[] v = {80, 90, 100, 110, 120, 130};
+                int i = 0;
+                for (int k = 0; k < v.length; k++) if (v[k] == scale) i = k;
+                Cfg.put(Launcher.this, "fuelScale", v[(i + 1) % v.length]);
+                showFuel();
+            }
+        }));
+        a.add(new Sheet.Action("Close", Ui.TEXT2, null));
+        root.sheet.show(title, sub, fuelIcon(), a);
+    }
+
+    private android.graphics.Bitmap fuelBadge;
+
+    private android.graphics.Bitmap fuelIcon() {
+        if (fuelBadge != null) return fuelBadge;
+        int size = Math.round(72 * Ui.s);
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(b);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new android.graphics.LinearGradient(0, 0, 0, size, 0xFF34C46E, 0xFF0E7A45, android.graphics.Shader.TileMode.CLAMP));
+        c.drawPath(Ui.squircle(0, 0, size), p);
+        android.graphics.Paint g = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        g.setColor(Ui.WHITE);
+        Glyph.center(c, Glyph.NOZZLE, size / 2f, size / 2f, size * 0.6f, g);
+        return fuelBadge = b;
+    }
+
     /** Triple-tap the clock: start or stop a microphone recording. */
     void toggleRecording() {
         if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {

@@ -38,6 +38,8 @@ final class Fuel {
     static volatile float rateLph = IDLE_LPH;
     /** Current consumption, litres per 100 km (only meaningful when moving), or -1. */
     static volatile float per100 = -1;
+    /** Kilometres driven since the car was started. */
+    static volatile double km;
     /** Current economy, km per litre (only when moving), or -1. */
     static volatile float kmPerL = -1;
 
@@ -48,6 +50,9 @@ final class Fuel {
     private static Context app;
     private static boolean started;
 
+    /** This drive's average, km per litre, or -1 until there is enough to go on. */
+    static float averageKmPerL() { return litres > 0.02 && km > 0.2 ? (float) (km / litres) : -1; }
+
     /** Starts the once-a-second counter. Main process, once. */
     static void start(Context c) {
         if (started) return;
@@ -55,14 +60,16 @@ final class Fuel {
         app = c.getApplicationContext();
         SharedPreferences p = Cfg.p(app);
         // Keep the count if the app restarted in the middle of a drive.
-        if (System.currentTimeMillis() - p.getLong("fuelAt", 0) < 3 * 60_000) litres = p.getFloat("fuelLitres", 0);
+        if (System.currentTimeMillis() - p.getLong("fuelAt", 0) < 3 * 60_000) {
+            litres = p.getFloat("fuelLitres", 0); km = p.getFloat("fuelKm", 0);
+        }
         lastTickAt = SystemClock.elapsedRealtime();
         App.MAIN.postDelayed(TICK, 1000);
     }
 
     /** The car was just started: count from zero. */
     static void carStarted() {
-        litres = 0;
+        litres = 0; km = 0;
         lastSpeed = -1; lastAlt = Double.NaN; accel = 0; climb = 0;
         instantLph = IDLE_LPH; rateLph = IDLE_LPH; per100 = -1; kmPerL = -1;
         lastTickAt = SystemClock.elapsedRealtime();
@@ -76,6 +83,7 @@ final class Fuel {
         float dt = lastFixAt == 0 ? 1f : Math.max(0.2f, Math.min(4f, (now - lastFixAt) / 1000f));
         lastFixAt = now;
         float v = speed < 0.4f ? 0 : speed;
+        if (v > 0.5f) km += v * dt / 1000.0;
         if (lastSpeed >= 0) {
             float a = Ui.clamp((v - lastSpeed) / dt, -5f, 4f);
             accel += (a - accel) * 0.55f;                         // a little smoothing: GPS speed is jumpy
@@ -132,6 +140,6 @@ final class Fuel {
         long wall = System.currentTimeMillis();
         if (!now && wall - lastSaveAt < 15000) return;
         lastSaveAt = wall;
-        Cfg.p(app).edit().putFloat("fuelLitres", (float) litres).putLong("fuelAt", wall).apply();
+        Cfg.p(app).edit().putFloat("fuelLitres", (float) litres).putFloat("fuelKm", (float) km).putLong("fuelAt", wall).apply();
     }
 }

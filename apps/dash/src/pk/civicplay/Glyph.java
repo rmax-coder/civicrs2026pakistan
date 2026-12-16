@@ -13,7 +13,7 @@ final class Glyph {
         GRID = new Path(), DASH = new Path(), LOCATION = new Path(), ARROW = new Path(), GEAR = new Path(),
         NOTE = new Path(), PLUS = new Path(), MINUS = new Path(), NEEDLE_N = new Path(), NEEDLE_S = new Path(),
         CHEVRON = new Path(), CHECK = new Path(), CROSS = new Path(), MAP = new Path(), SPEEDO = new Path(),
-        HOUSE = new Path(), BRIEFCASE = new Path(), SPARK = new Path();
+        HOUSE = new Path(), BRIEFCASE = new Path(), SPARK = new Path(), NOZZLE = new Path();
 
     static {
         tri(PLAY, 7.5f, 4.8f, 19.6f, 12f, 7.5f, 19.2f);
@@ -62,6 +62,16 @@ final class Glyph {
         // Speedometer.
         SPEEDO.addArc(new RectF(2.5f, 4f, 21.5f, 23f), 150, 240);
         SPEEDO.moveTo(12f, 13.5f); SPEEDO.lineTo(17f, 8.5f);
+        // Fuel pump nozzle: spout, barrel, trigger guard, handle, and the hose leaving the handle.
+        NOZZLE.moveTo(0.8f, 12.6f); NOZZLE.lineTo(6.8f, 5.4f); NOZZLE.lineTo(6.8f, 7.0f); NOZZLE.lineTo(2.0f, 13.4f); NOZZLE.close();
+        NOZZLE.addRoundRect(new RectF(6.4f, 3.8f, 17.4f, 8.4f), 1.2f, 1.2f, Path.Direction.CW);
+        NOZZLE.moveTo(12.8f, 8.0f); NOZZLE.lineTo(17.4f, 8.0f); NOZZLE.lineTo(18.4f, 17.0f); NOZZLE.lineTo(14.6f, 17.0f); NOZZLE.close();
+        NOZZLE.addCircle(16.5f, 16.9f, 1.7f, Path.Direction.CW);
+        NOZZLE.addRoundRect(new RectF(7.8f, 8.0f, 13.4f, 13.0f), 1.6f, 1.6f, Path.Direction.CW);
+        NOZZLE.addRoundRect(new RectF(9.2f, 8.4f, 12.6f, 11.6f), 1.0f, 1.0f, Path.Direction.CCW);   // the guard's opening
+        NOZZLE.moveTo(10.4f, 8.4f); NOZZLE.lineTo(11.6f, 8.4f); NOZZLE.lineTo(12.0f, 10.8f); NOZZLE.lineTo(11.0f, 10.8f); NOZZLE.close();
+        NOZZLE.moveTo(14.9f, 17.4f); NOZZLE.quadTo(13.1f, 21.0f, 14.6f, 24.0f); NOZZLE.lineTo(17.0f, 24.0f);
+        NOZZLE.quadTo(15.6f, 21.0f, 17.3f, 17.6f); NOZZLE.close();
         // Spark: six rounded rays, for Claude.
         android.graphics.Matrix m = new android.graphics.Matrix();
         for (int k = 0; k < 6; k++) {
