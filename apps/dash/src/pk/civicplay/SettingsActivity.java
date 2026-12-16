@@ -202,6 +202,7 @@ public class SettingsActivity extends Activity {
             @Override public void run() {
                 Cfg.put(SettingsActivity.this, key, values[next]);
                 if ("dim".equals(key)) Dimmer.apply(SettingsActivity.this);   // see the change straight away
+                if ("sound".equals(key)) AudioTuner.apply(SettingsActivity.this);   // hear it straight away
                 build();
             }
         });
@@ -262,6 +263,12 @@ public class SettingsActivity extends Activity {
         else gps = nav.satsSeen > 0 ? "Searching (" + nav.satsSeen + " seen)" : "No fix yet";
         row("GPS", gps, Ui.TEXT2, null);
 
+        header("Sound");
+        int[] sv = new int[AudioTuner.PRESETS.length]; String[] sn = new String[AudioTuner.PRESETS.length];
+        for (int i = 0; i < sv.length; i++) { sv[i] = i; sn[i] = AudioTuner.PRESETS[i].name; }
+        cycle("Sound tuning", "sound", sv, sn, Cfg.sound(this));
+        note("Tunes all sound through the unit's speakers: equalizer, loudness and bass. \"Premium\" is a full, "
+            + "detailed curve. If it ever sounds worse, set it to Off.");
         recordings();
         header("Dashboard");
         cycle("Screen dim (darker than lowest brightness)", "dim", new int[]{0, 20, 30, 40, 50, 60, 70},

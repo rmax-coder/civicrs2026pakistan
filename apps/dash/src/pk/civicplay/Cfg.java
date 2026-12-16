@@ -49,6 +49,9 @@ final class Cfg {
     /** How much darker the whole screen is made, in percent (0 = off). See Dimmer. */
     static int dim(Context c) { return p(c).getInt("dim", 40); }
 
+    /** Sound preset (index into AudioTuner.PRESETS); 2 = Premium by default. */
+    static int sound(Context c) { return p(c).getInt("sound", 2); }
+
     /** A saved spot ("home" or "work") for the route line: where the car was when it was saved. */
     static boolean hasSpot(Context c, String name) { return p(c).contains(name + "SpotLat"); }
     static double[] spot(Context c, String name) {
