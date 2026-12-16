@@ -15,7 +15,7 @@ import android.view.View;
 import android.view.WindowManager;
 
 /**
- * A short pop-up with the song that just started, shown over whatever is on screen (Google Maps,
+ * A short pop-up with the name of the song that just started, shown over whatever is on screen (Google Maps,
  * YouTube Music, the Home screen) for about a second, then faded out. Never takes a touch.
  * Needs "display over other apps", which the launcher already has. Main thread only.
  */
@@ -73,31 +73,25 @@ final class SongToast {
         }
     }
 
-    /** The pill: cover art, then the title in bold and the artist below. */
+    /** The pill: just the song's name. */
     static final class Pill extends View {
-        private final TextPaint titleP, artistP;
-        private final Paint bg = Ui.fill(0xF21C1C1E), edge = Ui.stroke(0x29FFFFFF, 1), artP = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG),
-            note = Ui.fill(0xFF3A3A3C), glyph = Ui.fill(Ui.WHITE);
-        private final RectF box = new RectF(), artR = new RectF();
-        private String title = "", artist;
-        private Bitmap art;
+        private final TextPaint titleP;
+        private final Paint bg = Ui.fill(0xF21C1C1E), edge = Ui.stroke(0x29FFFFFF, 1);
+        private final RectF box = new RectF();
+        private String title = "";
 
         Pill(Context c) {
             super(c);
-            float s = Ui.s;
-            titleP = Ui.text(Ui.bold, 19 * s, Ui.WHITE);
-            artistP = Ui.text(Ui.medium, 15 * s, 0xB3FFFFFF);
-            edge.setStrokeWidth(Math.max(1, s));
+            titleP = Ui.text(Ui.bold, 20 * Ui.s, Ui.WHITE);
+            edge.setStrokeWidth(Math.max(1, Ui.s));
         }
 
-        void set(String t, String a, Bitmap b) { title = t; artist = a; art = b != null && !b.isRecycled() ? b : null; }
-
-        private float maxText() { return 520 * Ui.s; }
+        void set(String t, String a, Bitmap b) { title = t; }   // artist and cover not shown
 
         @Override protected void onMeasure(int w, int h) {
             float s = Ui.s;
-            float tw = Math.min(maxText(), Math.max(titleP.measureText(title), artist == null ? 0 : artistP.measureText(artist)));
-            setMeasuredDimension(Math.round(14 * s + 52 * s + 14 * s + tw + 22 * s), Math.round(76 * s));
+            float tw = Math.min(560 * s, titleP.measureText(title));
+            setMeasuredDimension(Math.round(tw + 48 * s), Math.round(56 * s));
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -105,26 +99,8 @@ final class SongToast {
             box.set(0.5f, 0.5f, w - 0.5f, h - 0.5f);
             c.drawRoundRect(box, r, r, bg);
             c.drawRoundRect(box, r, r, edge);
-            float a = 52 * s, ax = 14 * s, ay = (h - a) / 2f;
-            artR.set(ax, ay, ax + a, ay + a);
-            if (art != null) {
-                c.save();
-                android.graphics.Path clip = new android.graphics.Path();
-                clip.addRoundRect(artR, 10 * s, 10 * s, android.graphics.Path.Direction.CW);
-                c.clipPath(clip);
-                c.drawBitmap(art, null, artR, artP);
-                c.restore();
-            } else {
-                c.drawRoundRect(artR, 10 * s, 10 * s, note);
-                Glyph.center(c, Glyph.NOTE, artR.centerX(), artR.centerY(), a * 0.55f, glyph);
-            }
-            float tx = ax + a + 14 * s, maxW = w - tx - 22 * s;
-            if (artist == null) {
-                c.drawText(Ui.fit(title, titleP, maxW), tx, Ui.centerBaseline(titleP, h / 2f), titleP);
-            } else {
-                c.drawText(Ui.fit(title, titleP, maxW), tx, h / 2f - 2 * s, titleP);
-                c.drawText(Ui.fit(artist, artistP, maxW), tx, h / 2f + 20 * s, artistP);
-            }
+            String t = Ui.fit(title, titleP, w - 48 * s);
+            c.drawText(t, (w - titleP.measureText(t)) / 2f, Ui.centerBaseline(titleP, h / 2f), titleP);
         }
     }
 }
