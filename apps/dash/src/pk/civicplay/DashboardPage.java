@@ -67,7 +67,7 @@ final class DashboardPage extends ViewGroup implements Pager.Page {
             int colW = w - 2 * pad - gap - mapW;
             int mapX = dockOnRight ? pad : w - pad - mapW;      // the tiles sit next to the dock
             int colX = dockOnRight ? pad + mapW + gap : pad;
-            int speedH = Math.round((ih - gap) * 0.49f), lowH = ih - gap - speedH;
+            int speedH = Math.round((ih - gap) * 0.26f), lowH = ih - gap - speedH;   // the speed is just a number now
             int half = (colW - gap) / 2;
             place(map, mapX, pad, mapW, ih, measure);
             place(speed, colX, pad, colW, speedH, measure);

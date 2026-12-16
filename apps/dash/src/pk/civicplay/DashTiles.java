@@ -33,6 +33,8 @@ final class DashTiles {
         final RectF box = new RectF();
         TextPaint label;
         boolean mph;
+        /** True: no box behind the tile, just its contents. */
+        boolean plain;
         int warn, gaugeMax;
         private boolean running, logged;
 
@@ -77,8 +79,10 @@ final class DashTiles {
             if (w == 0 || h == 0) return;
             float s = Ui.s, r = 26 * s;
             box.set(0, 0, w, h);
-            c.drawRoundRect(box, r, r, fill);
-            c.drawRoundRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, r, r, edge);
+            if (!plain) {
+                c.drawRoundRect(box, r, r, fill);
+                c.drawRoundRect(0.5f, 0.5f, w - 0.5f, h - 0.5f, r, r, edge);
+            }
             try {
                 nav.predict(Ticker.renderTime(), st);
                 draw(c, w, h, s);
@@ -100,7 +104,7 @@ final class DashTiles {
         private String numText = "", headingText = "", footText = "";
         private int headingKey = -1, footKey = -1;
 
-        Speed(Context c) { super(c); restyle(); }
+        Speed(Context c) { super(c); plain = true; restyle(); }
 
         @Override void restyle() {
             super.restyle();
@@ -130,77 +134,25 @@ final class DashTiles {
         @Override boolean changed() {
             update();
             boolean over = warn > 0 && st.live && kmh() >= warn;
-            int barPx = Math.round(shownKmh * 4);
-            int hd = fuelKey();
-            return shownInt != drawnInt || st.live != drawnLive || over != drawnOver || barPx != drawnBar
-                || hd != drawnHeading || footKey() != drawnFootKey;
+            return shownInt != drawnInt || st.live != drawnLive || over != drawnOver;
         }
 
-        /** Changes when the fuel figures shown would change (0.01 L, 0.1 L/h). */
-        private int fuelKey() {
-            return (int) Math.round(Fuel.litres * 100) * 1000 + (Fuel.kmPerL < 0 ? 999 : Math.min(998, Math.round(Fuel.kmPerL * 10)));
-        }
-
-        private int footKey() {
-            return warn > 0 ? warn : 100000 + Math.round(nav.tripMax);
-        }
-
+        /** Just the speed: the number (red above the speed warning) and its unit, no box around it. */
         @Override void draw(Canvas c, int w, int h, float s) {
             if (!ticked || shownInt < 0) update();
             boolean live = st.live;
             boolean over = warn > 0 && live && kmh() >= warn;
-            float pad = 28 * s;
-
-            // The number and its unit, sized to the tile; the whole block centred vertically.
-            float size = Math.min(122 * s, Math.min(h * 0.37f, (w - 2 * pad) * 0.42f));
-            float block = 13 * s + 24 * s + size * 0.73f + 30 * s + 10 * s + 42 * s;
-            float top = Math.max(pad, (h - block) / 2f);
-            c.drawText("SPEED", pad, top + 13 * s, label);
+            float pad = 10 * s;
+            float size = Math.min(96 * s, Math.min(h * 0.78f, (w - 2 * pad) * 0.42f));
             number.setTextSize(size);
             number.setColor(over ? Ui.RED : Ui.WHITE);
-            if (!live) numText = "—";
-            else if (shownInt != drawnInt || numText.length() == 0 || "—".equals(numText)) numText = String.valueOf(shownInt);
-            float base = top + 13 * s + 24 * s + size * 0.73f;
+            if (!live) numText = "\u2014";
+            else if (shownInt != drawnInt || numText.length() == 0 || "\u2014".equals(numText)) numText = String.valueOf(shownInt);
+            float base = h / 2f + size * 0.36f;
             c.drawText(numText, pad - size * 0.04f, base, number);
-            unit.setTextSize(Math.max(14 * s, size * 0.21f));
+            unit.setTextSize(Math.max(14 * s, size * 0.24f));
             c.drawText(mph ? "mph" : "km/h", pad + number.measureText(numText) + 10 * s, base, unit);
-
-            // Bar from green to red, against the warning speed if one is set, else the speedometer range.
-            float by = base + 30 * s, bh = 10 * s, bx0 = pad, bx1 = w - pad;
-            float range = warn > 0 ? warn * 1.25f : gaugeMax;
-            if (barFor != bx1 - bx0) {
-                barFor = bx1 - bx0;
-                bar.setShader(new LinearGradient(bx0, 0, bx1, 0,
-                    new int[]{Ui.GREEN, Ui.YELLOW, Ui.ORANGE, Ui.RED}, new float[]{0f, 0.45f, 0.75f, 1f}, Shader.TileMode.CLAMP));
-            }
-            c.drawRoundRect(bx0, by, bx1, by + bh, bh / 2, bh / 2, track);
-            float frac = Ui.clamp(shownKmh / range, 0, 1);
-            if (frac > 0.003f) c.drawRoundRect(bx0, by, bx0 + Math.max(bh, (bx1 - bx0) * frac), by + bh, bh / 2, bh / 2, bar);
-            if (warn > 0) {
-                float tx = bx0 + (bx1 - bx0) * (warn / range);
-                c.drawRoundRect(tx - 1.5f * s, by - 4 * s, tx + 1.5f * s, by + bh + 4 * s, 1.5f * s, 1.5f * s, tick);
-            }
-
-            // Limit (or top speed) on the left, heading on the right.
-            int fk = footKey();
-            if (fk != footKey) {
-                footKey = fk;
-                if (warn > 0) footText = "Limit " + (mph ? Math.round(warn * 0.621371f) : warn);
-                else footText = "Top " + Math.round(mph ? nav.tripMax * 0.621371f : nav.tripMax) + (mph ? " mph" : " km/h");
-            }
-            int hk = fuelKey();
-            if (hk != headingKey) {
-                headingKey = hk;
-                float e = Fuel.kmPerL;
-                headingText = e < 0 ? String.format(Locale.US, "%.2f L used \u00b7 idle", Fuel.litres)
-                    : String.format(Locale.US, "%.2f L used \u00b7 %.1f km/L", Fuel.litres, e);
-            }
-            float fy = by + bh + 42 * s;
-            c.drawText(footText, pad, fy, foot);
-            c.drawText(headingText, w - pad - foot.measureText(headingText), fy, foot);
-
-            drawnInt = shownInt; drawnLive = live; drawnOver = over; drawnBar = Math.round(shownKmh * 4);
-            drawnHeading = fuelKey(); drawnFootKey = fk;
+            drawnInt = shownInt; drawnLive = live; drawnOver = over;
         }
     }
 
@@ -299,7 +251,7 @@ final class DashTiles {
         private String satsText = "", dirText = "";
         private long lastNanos;
 
-        Compass(Context c) { super(c); restyle(); }
+        Compass(Context c) { super(c); plain = true; restyle(); }
 
         @Override void restyle() {
             super.restyle();
