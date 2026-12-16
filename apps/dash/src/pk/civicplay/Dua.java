@@ -59,7 +59,7 @@ final class Dua {
                     long slept = (SystemClock.elapsedRealtime() - offElapsed) - (SystemClock.uptimeMillis() - offUptime);
                     offElapsed = -1;
                     Log.i(Ui.TAG, "screen on after " + slept / 1000 + " s of deep sleep");
-                    if (slept >= MIN_SLEEP_MS) playSoon(app);
+                    if (slept >= MIN_SLEEP_MS) { Fuel.carStarted(); playSoon(app); }
                 }
             }
         }, f);
@@ -69,7 +69,7 @@ final class Dua {
     static void afterBoot(Context c) {
         if (bootChecked) return;
         bootChecked = true;
-        if (SystemClock.elapsedRealtime() < 3 * 60_000) playSoon(c.getApplicationContext());
+        if (SystemClock.elapsedRealtime() < 3 * 60_000) { Fuel.carStarted(); playSoon(c.getApplicationContext()); }
     }
 
     static void playSoon(final Context c) {

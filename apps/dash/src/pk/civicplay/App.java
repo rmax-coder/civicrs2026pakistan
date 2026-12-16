@@ -48,6 +48,7 @@ public class App extends Application {
             }, new android.content.IntentFilter("pk.civicplay.ROUTE"));
         } catch (Throwable t) { Log.w(Ui.TAG, "route receiver: " + t); }
         try { Dimmer.apply(this); } catch (Throwable t) { Log.w(Ui.TAG, "dimmer: " + t); }
+        try { Fuel.start(this); } catch (Throwable t) { Log.w(Ui.TAG, "fuel: " + t); }
         try { AudioTuner.apply(this); } catch (Throwable t) { Log.w(Ui.TAG, "audio: " + t); }
         try { Dua.watch(this); } catch (Throwable t) { Log.w(Ui.TAG, "dua watch: " + t); }
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();

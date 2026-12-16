@@ -131,9 +131,14 @@ final class DashTiles {
             update();
             boolean over = warn > 0 && st.live && kmh() >= warn;
             int barPx = Math.round(shownKmh * 4);
-            int hd = st.live ? Math.round(st.bearing) : -1;
+            int hd = fuelKey();
             return shownInt != drawnInt || st.live != drawnLive || over != drawnOver || barPx != drawnBar
                 || hd != drawnHeading || footKey() != drawnFootKey;
+        }
+
+        /** Changes when the fuel figures shown would change (0.01 L, 0.1 L/h). */
+        private int fuelKey() {
+            return (int) Math.round(Fuel.litres * 100) * 1000 + Math.min(999, Math.round(Fuel.rateLph * 10));
         }
 
         private int footKey() {
@@ -183,14 +188,17 @@ final class DashTiles {
                 if (warn > 0) footText = "Limit " + (mph ? Math.round(warn * 0.621371f) : warn);
                 else footText = "Top " + Math.round(mph ? nav.tripMax * 0.621371f : nav.tripMax) + (mph ? " mph" : " km/h");
             }
-            int hk = live ? Math.round(st.bearing) % 360 : -1;
-            if (hk != headingKey) { headingKey = hk; headingText = live ? Nav.compass(st.bearing) + " " + hk + "°" : "GPS…"; }
+            int hk = fuelKey();
+            if (hk != headingKey) {
+                headingKey = hk;
+                headingText = String.format(Locale.US, "%.2f L \u00b7 %.1f L/h", Fuel.litres, Fuel.rateLph);
+            }
             float fy = by + bh + 42 * s;
             c.drawText(footText, pad, fy, foot);
             c.drawText(headingText, w - pad - foot.measureText(headingText), fy, foot);
 
             drawnInt = shownInt; drawnLive = live; drawnOver = over; drawnBar = Math.round(shownKmh * 4);
-            drawnHeading = live ? Math.round(st.bearing) : -1; drawnFootKey = fk;
+            drawnHeading = fuelKey(); drawnFootKey = fk;
         }
     }
 

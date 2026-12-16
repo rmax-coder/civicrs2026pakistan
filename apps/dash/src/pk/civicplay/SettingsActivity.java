@@ -263,6 +263,12 @@ public class SettingsActivity extends Activity {
         else gps = nav.satsSeen > 0 ? "Searching (" + nav.satsSeen + " seen)" : "No fix yet";
         row("GPS", gps, Ui.TEXT2, null);
 
+        header("Fuel");
+        cycle("Fuel estimate calibration", "fuelScale", new int[]{80, 90, 100, 110, 120, 130},
+            new String[]{"80%", "90%", "100%", "110%", "120%", "130%"}, Cfg.fuelScale(this));
+        note("Petrol used since the car started and the burn rate now, shown on the Speed tile. Worked out from "
+            + "speed, acceleration, hills and drag until an OBD adapter can read the engine. If a full tank lasts "
+            + "longer than it says, lower this; if shorter, raise it.");
         header("Sound");
         int[] sv = new int[AudioTuner.PRESETS.length]; String[] sn = new String[AudioTuner.PRESETS.length];
         for (int i = 0; i < sv.length; i++) { sv[i] = i; sn[i] = AudioTuner.PRESETS[i].name; }

@@ -52,6 +52,9 @@ final class Cfg {
     /** Sound preset (index into AudioTuner.PRESETS); 2 = Premium by default. */
     static int sound(Context c) { return p(c).getInt("sound", 2); }
 
+    /** Fuel estimate calibration in percent (100 = as modelled). */
+    static int fuelScale(Context c) { return p(c).getInt("fuelScale", 100); }
+
     /** A saved spot ("home" or "work") for the route line: where the car was when it was saved. */
     static boolean hasSpot(Context c, String name) { return p(c).contains(name + "SpotLat"); }
     static double[] spot(Context c, String name) {
