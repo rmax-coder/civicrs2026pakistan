@@ -112,9 +112,10 @@ final class Apps {
                 // The unit's own home screen, to look at the original interface (Home brings CivicPlay back).
                 try {
                     ComponentName orig = new ComponentName(ORIGINAL_HOME, ORIGINAL_HOME + ".Launcher");
-                    android.content.pm.ActivityInfo ai = pm.getActivityInfo(orig, 0);
+                    PackageManager opm = ctx.getPackageManager();
+                    android.content.pm.ActivityInfo ai = opm.getActivityInfo(orig, 0);
                     Entry e = new Entry(orig.flattenToShortString(), orig, "Civic original", ORIGINAL_HOME);
-                    try { e.raw = ai.loadIcon(pm); } catch (Throwable t) { e.raw = null; }
+                    try { e.raw = ai.loadIcon(opm); } catch (Throwable t) { e.raw = null; }
                     list.add(e);
                 } catch (Throwable ignored) { }   // not on this unit
                 list.add(new Entry(SETTINGS_KEY, null, "CivicPlay", ctx.getPackageName()));
