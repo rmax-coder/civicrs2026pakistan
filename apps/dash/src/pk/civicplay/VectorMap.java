@@ -383,7 +383,7 @@ final class VectorMap {
             Layer l = t.layer("transportation_name");
             if (l == null) return;
             TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            tp.setTypeface(Ui.semibold);
+            tp.setTypeface(Ui.semibold);   // English names are taken first, see name()
             TextPaint halo = new TextPaint(tp);
             halo.setStyle(Paint.Style.STROKE);
             halo.setStrokeJoin(Paint.Join.ROUND);
@@ -405,7 +405,7 @@ final class VectorMap {
                 if (name == null || name.isEmpty() || named.contains(name)) continue;
                 int rc = roadClass(l.str(f, "class"));
                 if (rc < 1 && z < 16) continue;
-                float size = (rc >= 4 ? 13.5f : 12.5f) * K;
+                float size = (rc >= 4 ? 17f : 15f) * K;   // large enough to read at a glance in the car
                 tp.setTextSize(size);
                 halo.setTextSize(size);
                 halo.setStrokeWidth(size * 0.28f);
