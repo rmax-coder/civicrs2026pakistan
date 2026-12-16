@@ -265,6 +265,7 @@ public class SettingsActivity extends Activity {
 
         header("Parking alert");
         cycle("Car parked notification to phone", "parkAlert", new int[]{1, 0}, new String[]{"On", "Off"}, Cfg.parkAlert(this));
+        cycle("Over " + Cfg.speedAlert(this) + " km/h alert to phone", "speedPhone", new int[]{1, 0}, new String[]{"On", "Off"}, Cfg.speedPhone(this));
         final String topic = Cfg.ntfyTopic(this);
         row("ntfy topic", topic.isEmpty() ? "Not set" : topic, Ui.TEXT2, null);
         row("Send a test to the phone", "Send", Ui.BLUE, topic.isEmpty() ? null : new Runnable() {

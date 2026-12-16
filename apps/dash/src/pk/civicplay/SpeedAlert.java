@@ -27,6 +27,15 @@ final class SpeedAlert {
         armed = false;
         lastAt = now;
         notify(c, Math.round(kmh), limit);
+        if (Cfg.speedPhone(c) == 1) {   // and to the phone, for when someone else is driving
+            Nav n = Nav.get(c);
+            String time = new java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).format(new java.util.Date());
+            String where = n.road != null && !n.road.isEmpty() ? " on " + n.road : "";
+            ParkNotify.post(c, "Speed " + Math.round(kmh) + " km/h",
+                "Above " + limit + " km/h" + where + " at " + time + ". Tap to see where.",
+                String.format(java.util.Locale.US, "https://maps.google.com/?q=%.6f,%.6f", n.fixLat, n.fixLon),
+                "warning", "high");
+        }
     }
 
     private static void notify(Context c, int kmh, int limit) {

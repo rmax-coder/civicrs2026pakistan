@@ -35,6 +35,10 @@ public class App extends Application {
                     if (key != null && val != null) Cfg.put(c, key, val);
                     if (key != null && i.hasExtra("ivalue")) Cfg.put(c, key, i.getIntExtra("ivalue", 0));
                     if ("sound".equals(key) || "volGuard".equals(key)) AudioTuner.apply(c);
+                    if (i.getBooleanExtra("speedTest", false)) {
+                        ParkNotify.post(c, "Speed 104 km/h (test)", "Test: above " + Cfg.speedAlert(c) + " km/h alert. Tap to see where.",
+                            null, "warning", "high");
+                    }
                     if (i.getBooleanExtra("parkTest", false)) {
                         Nav n = Nav.get(c);
                         ParkNotify.send(c, n.hasFix ? n.fixLat : n.lastLat, n.hasFix ? n.fixLon : n.lastLon, n.road, true);

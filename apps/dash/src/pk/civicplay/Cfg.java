@@ -57,6 +57,8 @@ final class Cfg {
 
     /** 1: send "car parked" to the phone (ntfy) when switched off; 0: off. */
     static int parkAlert(Context c) { return p(c).getInt("parkAlert", 1); }
+    /** 1: the over-speed alert also goes to the phone (ntfy); 0: on the screen only. */
+    static int speedPhone(Context c) { return p(c).getInt("speedPhone", 1); }
     /** The private ntfy topic the phone subscribes to; empty until set. */
     static String ntfyTopic(Context c) { return p(c).getString("ntfyTopic", ""); }
 
