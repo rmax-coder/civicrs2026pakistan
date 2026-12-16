@@ -38,6 +38,8 @@ final class Fuel {
     static volatile float rateLph = IDLE_LPH;
     /** Current consumption, litres per 100 km (only meaningful when moving), or -1. */
     static volatile float per100 = -1;
+    /** Current economy, km per litre (only when moving), or -1. */
+    static volatile float kmPerL = -1;
 
     private static float lastSpeed = -1, accel, climb;
     private static double lastAlt = Double.NaN;
@@ -62,7 +64,7 @@ final class Fuel {
     static void carStarted() {
         litres = 0;
         lastSpeed = -1; lastAlt = Double.NaN; accel = 0; climb = 0;
-        instantLph = IDLE_LPH; rateLph = IDLE_LPH; per100 = -1;
+        instantLph = IDLE_LPH; rateLph = IDLE_LPH; per100 = -1; kmPerL = -1;
         lastTickAt = SystemClock.elapsedRealtime();
         save(true);
     }
@@ -117,7 +119,9 @@ final class Fuel {
             rateLph += (target - rateLph) * 0.5f;
             litres += rateLph * dt / 3600.0;
             float v = lastSpeed;
-            per100 = v > 2f && now - lastFixAt < 4000 ? rateLph / (v * 3.6f) * 100f : -1;
+            boolean moving = v > 2f && now - lastFixAt < 4000;
+            per100 = moving ? rateLph / (v * 3.6f) * 100f : -1;
+            kmPerL = moving && rateLph > 0.05f ? Math.min(99.9f, v * 3.6f / rateLph) : -1;
             save(false);
             App.MAIN.postDelayed(this, 1000);
         }

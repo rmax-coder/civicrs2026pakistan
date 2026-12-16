@@ -138,7 +138,7 @@ final class DashTiles {
 
         /** Changes when the fuel figures shown would change (0.01 L, 0.1 L/h). */
         private int fuelKey() {
-            return (int) Math.round(Fuel.litres * 100) * 1000 + Math.min(999, Math.round(Fuel.rateLph * 10));
+            return (int) Math.round(Fuel.litres * 100) * 1000 + (Fuel.kmPerL < 0 ? 999 : Math.min(998, Math.round(Fuel.kmPerL * 10)));
         }
 
         private int footKey() {
@@ -191,7 +191,9 @@ final class DashTiles {
             int hk = fuelKey();
             if (hk != headingKey) {
                 headingKey = hk;
-                headingText = String.format(Locale.US, "%.2f L \u00b7 %.1f L/h", Fuel.litres, Fuel.rateLph);
+                float e = Fuel.kmPerL;
+                headingText = e < 0 ? String.format(Locale.US, "%.2f L \u00b7 idle", Fuel.litres)
+                    : String.format(Locale.US, "%.2f L \u00b7 %.1f km/L", Fuel.litres, e);
             }
             float fy = by + bh + 42 * s;
             c.drawText(footText, pad, fy, foot);

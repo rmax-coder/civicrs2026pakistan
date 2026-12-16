@@ -266,7 +266,7 @@ public class SettingsActivity extends Activity {
         header("Fuel");
         cycle("Fuel estimate calibration", "fuelScale", new int[]{80, 90, 100, 110, 120, 130},
             new String[]{"80%", "90%", "100%", "110%", "120%", "130%"}, Cfg.fuelScale(this));
-        note("Petrol used since the car started and the burn rate now, shown on the Speed tile. Worked out from "
+        note("Petrol used since the car started and the km per litre right now, shown on the Speed tile. Worked out from "
             + "speed, acceleration, hills and drag until an OBD adapter can read the engine. If a full tank lasts "
             + "longer than it says, lower this; if shorter, raise it.");
         header("Sound");
