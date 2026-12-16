@@ -154,7 +154,11 @@ public class SettingsActivity extends Activity {
         for (int i = 0; i < values.length; i++) if (values[i] == current) idx = i;
         final int next = (idx + 1) % values.length;
         row(title, names[idx], Ui.TEXT2, new Runnable() {
-            @Override public void run() { Cfg.put(SettingsActivity.this, key, values[next]); build(); }
+            @Override public void run() {
+                Cfg.put(SettingsActivity.this, key, values[next]);
+                if ("dim".equals(key)) Dimmer.apply(SettingsActivity.this);   // see the change straight away
+                build();
+            }
         });
     }
 
@@ -214,6 +218,8 @@ public class SettingsActivity extends Activity {
         row("GPS", gps, Ui.TEXT2, null);
 
         header("Dashboard");
+        cycle("Screen dim (darker than lowest brightness)", "dim", new int[]{0, 20, 30, 40, 50, 60, 70},
+            new String[]{"Off", "20% darker", "30% darker", "40% darker", "50% darker", "60% darker", "70% darker"}, Cfg.dim(this));
         cycle("Map appearance", "mapStyle", new int[]{0, 3, 1, 2},
             new String[]{"Dark after 4 PM", "Dark after sunset", "Always dark", "Always light"}, Cfg.mapStyle(this));
         toggle("Map direction", "northUp", Cfg.northUp(this), "North up", "Direction of travel");

@@ -98,6 +98,7 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         if (safeMode) { Buttons.wake(this, "home resumed"); return; }
         if (Cfg.version(this) != appliedVersion) applySettings();
         applyImmersive();
+        Dimmer.apply(this);   // back if anything removed it
         nav.start();   // only does work the first time
         Ticker.I.setActive(true);
         dashboard.setResumed(true);
@@ -210,6 +211,7 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
     void applySettings() {
         if (root == null) return;
         appliedVersion = Cfg.version(this);
+        Dimmer.apply(this);
         boolean right = Cfg.driverRight(this);
         dashboard.dockOnRight = right;
         root.wallpaper.refresh();

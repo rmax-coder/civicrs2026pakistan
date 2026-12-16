@@ -46,6 +46,9 @@ final class Cfg {
     /** Changes every time a setting is saved, so screens know to refresh. */
     static int version(Context c) { return p(c).getInt("ver", 0); }
 
+    /** How much darker the whole screen is made, in percent (0 = off). See Dimmer. */
+    static int dim(Context c) { return p(c).getInt("dim", 40); }
+
     /** A saved spot ("home" or "work") for the route line: where the car was when it was saved. */
     static boolean hasSpot(Context c, String name) { return p(c).contains(name + "SpotLat"); }
     static double[] spot(Context c, String name) {
