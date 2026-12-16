@@ -29,6 +29,8 @@ final class Cfg {
     static String navApp(Context c) { return p(c).getString("navPkg", MAPS); }
     static String musicApp(Context c) { return p(c).getString("musicPkg", YT_MUSIC); }
     static int gaugeMax(Context c) { return p(c).getInt("gaugeMax", 200); }
+    /** Speed (km/h) that triggers a notification; 0 turns it off. */
+    static int speedAlert(Context c) { return p(c).getInt("speedAlert", 100); }
     /** Where the dock's Home and Work buttons navigate to. "Home" and "Work" mean the places saved in Google Maps. */
     static String homeDest(Context c) { return p(c).getString("homeDest", "Home"); }
     static String workDest(Context c) { return p(c).getString("workDest", "Work"); }

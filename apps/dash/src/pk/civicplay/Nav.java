@@ -226,6 +226,7 @@ final class Nav implements LocationListener {
             }
         }
         if (gps && speed * 3.6f > tripMax && l.getAccuracy() < 40) tripMax = speed * 3.6f;
+        if (gps && l.getAccuracy() < 40) SpeedAlert.check(ctx, speed * 3.6f);
 
         hasFix = true;
         fixNanos = t;

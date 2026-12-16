@@ -1,0 +1,47 @@
+package pk.civicplay;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
+
+/**
+ * Notifies once each time the car goes above the speed set in settings (100 km/h by default). It
+ * re-arms only after slowing below 5 km/h less, so speed hovering around the limit does not
+ * notify over and over.
+ */
+final class SpeedAlert {
+    private SpeedAlert() { }
+
+    private static boolean armed = true;
+    private static long lastAt;
+    private static final String CHANNEL = "speed";
+
+    static void check(Context c, float kmh) {
+        int limit = Cfg.speedAlert(c);
+        if (limit <= 0) { armed = true; return; }
+        if (kmh < limit - 5) { armed = true; return; }
+        if (!armed || kmh < limit) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastAt < 30_000) return;
+        armed = false;
+        lastAt = now;
+        notify(c, Math.round(kmh), limit);
+    }
+
+    private static void notify(Context c, int kmh, int limit) {
+        try {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Speed alert", NotificationManager.IMPORTANCE_HIGH));
+            Notification n = new Notification.Builder(c, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setContentTitle("Speed " + kmh + " km/h")
+                .setContentText("You are above " + limit + " km/h. Please slow down.")
+                .setAutoCancel(true)
+                .build();
+            nm.notify(41, n);
+        } catch (Throwable t) {
+            android.util.Log.w(Ui.TAG, "speed alert: " + t);
+        }
+    }
+}
