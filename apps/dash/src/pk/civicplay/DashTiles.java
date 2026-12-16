@@ -192,8 +192,8 @@ final class DashTiles {
             if (hk != headingKey) {
                 headingKey = hk;
                 float e = Fuel.kmPerL;
-                headingText = e < 0 ? String.format(Locale.US, "%.2f L \u00b7 idle", Fuel.litres)
-                    : String.format(Locale.US, "%.2f L \u00b7 %.1f km/L", Fuel.litres, e);
+                headingText = e < 0 ? String.format(Locale.US, "%.2f L used \u00b7 idle", Fuel.litres)
+                    : String.format(Locale.US, "%.2f L used \u00b7 %.1f km/L", Fuel.litres, e);
             }
             float fy = by + bh + 42 * s;
             c.drawText(footText, pad, fy, foot);
