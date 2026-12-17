@@ -157,9 +157,11 @@ final class Dua {
                     markAwake(true);
                     try { ParkNotify.carOff(app, true); } catch (Throwable t) { Log.e(Ui.TAG, "park: " + t); }
                 } else if (Intent.ACTION_SCREEN_OFF.equals(a)) {
+                    log(app, "screen off");
                     markAwake(true);
                     try { ParkNotify.carOff(app, false); } catch (Throwable t) { Log.e(Ui.TAG, "park: " + t); }
                 } else {
+                    log(app, "screen on (asleep " + ((SystemClock.elapsedRealtime() - SystemClock.uptimeMillis()) - (awakeE - awakeU)) + " ms since last seen awake)");
                     App.MAIN.removeCallbacks(tick);   // check right now rather than within the second
                     tick.run();
                 }
@@ -181,6 +183,7 @@ final class Dua {
                         if (e < LATE_LIMIT_MS) start("unit restarted", -1);
                     } else if (awakeE >= 0) {
                         long slept = (e - awakeE) - (u - awakeU);
+                        if (slept >= 500 && slept < MIN_SLEEP_MS) log(app, "short sleep: " + slept + " ms, not counted");
                         if (slept >= MIN_SLEEP_MS) {
                             long awakeSince = u - awakeU;
                             if (awakeSince <= LATE_LIMIT_MS) start("woke after " + slept / 1000 + " s asleep", awakeE);
