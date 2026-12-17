@@ -639,6 +639,7 @@ public class SettingsActivity extends Activity {
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             in.close();
             out.close();
+            Dua.cache(this);
             toast("Saved. It plays each time the car starts.");
         } catch (Throwable t) { toast("Could not copy that file"); }
         build();

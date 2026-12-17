@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pk.civicplay"
-    android:versionCode="45" android:versionName="1.30.2">
+    android:versionCode="46" android:versionName="1.31.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
 
     <!-- Map tiles -->
@@ -25,6 +25,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <!-- Optional, granted only over adb: lets the app restore its own notification access if the firmware clears it -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+    <!-- Safar ki dua: wake the app at a restart, at ignition and when the phone's Bluetooth joins -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
 
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
@@ -56,6 +59,15 @@
             android:foregroundServiceType="microphone"/>
 
         <!-- The Recent-apps key opens the owner's YouTube Music playlist (accessibility key filter) -->
+        <!-- Starts the app if the firmware killed it while the car was off; the dua check runs at app start -->
+        <receiver android:name=".DuaWake" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="autochips.intent.action.QB_POWERON"/>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED"/>
+            </intent-filter>
+        </receiver>
+
         <service android:name=".MenuKeyService" android:exported="true"
             android:label="CivicPlay Recent-apps key"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
