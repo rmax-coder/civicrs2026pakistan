@@ -59,6 +59,7 @@ final class Dua {
     private static long lastPlayed = -1, qbOffE = -1;                 // elapsed-realtime clock, this boot
     private static boolean bootStart;
     private static long playStartE;
+    private static String playWhy = "";
     private static int attempts, regains, generation;
     private static MediaPlayer player;
     private static AudioFocusRequest focus;
@@ -216,6 +217,7 @@ final class Dua {
         try { Fuel.carStarted(); } catch (Throwable t) { Log.e(Ui.TAG, "fuel: " + t); }
         if (!on(app)) { log(app, why + ": car started, dua is switched off in Settings"); return; }
         log(app, why + ": car started, playing the dua");
+        playWhy = why;
         playStartE = now;
         attempts = 0;
         App.MAIN.removeCallbacks(retry);
@@ -231,6 +233,36 @@ final class Dua {
         App.MAIN.postDelayed(new Runnable() { @Override public void run() { testNoCard = false; } }, 10_000);
     }
 
+    /** Test over adb: as if the unit had been asleep (car off) for this long just now. */
+    static void testSleep(int seconds) {
+        log(app, "test: pretending the unit slept " + seconds + " s");
+        if (awakeE >= 0) awakeE -= seconds * 1000L;
+    }
+
+    /** Test over adb: as if the firmware killed the app while the car was off for 2 minutes. */
+    static void testKill() {
+        long e = SystemClock.elapsedRealtime(), u = SystemClock.uptimeMillis();
+        log(app, "test: closing the app as if killed during 120 s of sleep");
+        Cfg.p(app).edit().putInt("duaBoot", bootCount(app)).putLong("duaAwakeE", e - 120_000).putLong("duaAwakeU", u - 3_000).commit();
+        App.MAIN.removeCallbacks(tick);
+        android.os.Process.killProcess(android.os.Process.myPid());
+    }
+
+    /** After "duaReport" is set over adb: the next start's result goes to the phone (ntfy), once. */
+    private static void report(final String result) {
+        try {
+            if (Cfg.p(app).getInt("duaReport", 0) != 1) return;
+            Cfg.p(app).edit().putInt("duaReport", 0).commit();
+            log(app, "sending the result to the phone in 40 s");
+            App.MAIN.postDelayed(new Runnable() {   // the hotspot needs a moment after a restart
+                @Override public void run() {
+                    ParkNotify.post(app, "Dua test: " + result, "Unit up " + SystemClock.elapsedRealtime() / 1000 + " s. CivicPlay dua check.",
+                        null, "pray", "default");
+                }
+            }, 40_000);
+        } catch (Throwable t) { Log.e(Ui.TAG, "dua report: " + t); }
+    }
+
     private static final Runnable retry = new Runnable() { @Override public void run() { attempt(); } };
 
     private static void attempt() {
@@ -243,9 +275,9 @@ final class Dua {
                     if (gen != generation || player == null) return;
                     int pos;
                     try { pos = player.getCurrentPosition(); } catch (Throwable t) { pos = -1; }
-                    if (pos >= 300) { log(app, "playing (" + pos + " ms in, try " + attempts + ")"); return; }
+                    if (pos >= 300) { log(app, "playing (" + pos + " ms in, try " + attempts + ")"); report("played (" + playWhy + ", try " + attempts + ")"); return; }
                     if (attempts < 5) { log(app, "playback did not move (" + pos + " ms): starting again"); stop(app); attempt(); }
-                    else log(app, "playback did not move (" + pos + " ms): gave up");
+                    else { log(app, "playback did not move (" + pos + " ms): gave up"); report("FAILED: playback did not move"); }
                 }
             }, CHECK_MS);
         } else if (SystemClock.elapsedRealtime() - playStartE < RETRY_FOR_MS) {
@@ -253,6 +285,7 @@ final class Dua {
             App.MAIN.postDelayed(retry, RETRY_MS);
         } else {
             log(app, "gave up after " + attempts + " tries: " + err);
+            report("FAILED after " + attempts + " tries: " + err);
         }
     }
 
