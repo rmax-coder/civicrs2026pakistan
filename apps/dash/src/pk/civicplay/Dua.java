@@ -30,6 +30,8 @@ import java.util.Locale;
  * The unit does not restart when the car is switched off: it sleeps (deep sleep is elapsed-realtime
  * time that uptime does not count). A start is caught by whichever of these comes first, and counted
  * once:
+ *  - the car's ignition (ACC) going from off to on, read from the car service four times a second
+ *    (CarAcc): the only signal for a short stop, when Android itself notices nothing;
  *  - the unit's own ignition-on broadcast (QB_POWERON);
  *  - a once-a-second check that sees the screen on after 60 s or more of deep sleep (this needs no
  *    broadcast at all, so it also works when the firmware does not send one);
@@ -56,7 +58,8 @@ final class Dua {
 
     private static Context app;
     private static long awakeE = -1, awakeU = -1, lastSavedE = -1;   // the last moment the screen was seen on
-    private static long lastPlayed = -1, qbOffE = -1;                 // elapsed-realtime clock, this boot
+    private static long lastPlayed = -1, qbOffE = -1, accOffE = -1;  // elapsed-realtime clock, this boot
+    private static long awakeAtStartU = -1;                           // the saved awake time found at app start
     private static boolean bootStart;
     private static long playStartE;
     private static String playWhy = "";
@@ -122,10 +125,12 @@ final class Dua {
         if (sameBoot) {
             lastPlayed = p.getLong("duaPlayedE", -1);
             qbOffE = p.getLong("duaQbOffE", -1);
+            accOffE = p.getLong("duaAccOffE", -1);
+            awakeAtStartU = savedU;
             awakeE = savedE;          // the first check with the screen on sees any sleep since then
             awakeU = savedU;
         } else {
-            p.edit().putInt("duaBoot", boot).putLong("duaPlayedE", -1).putLong("duaQbOffE", -1)
+            p.edit().putInt("duaBoot", boot).putLong("duaPlayedE", -1).putLong("duaQbOffE", -1).putLong("duaAccOffE", -1)
                 .putLong("duaAwakeE", -1).putLong("duaAwakeU", -1).commit();
             bootStart = nowE < LATE_LIMIT_MS;
         }
@@ -205,8 +210,31 @@ final class Dua {
         awakeE = e;
         awakeU = u;
         lastSavedE = e;
-        SharedPreferences.Editor ed = Cfg.p(app).edit().putLong("duaAwakeE", e).putLong("duaAwakeU", u).putLong("duaQbOffE", qbOffE);
+        SharedPreferences.Editor ed = Cfg.p(app).edit().putLong("duaAwakeE", e).putLong("duaAwakeU", u).putLong("duaQbOffE", qbOffE)
+            .putLong("duaAccOffE", accOffE);
         if (now) ed.commit(); else ed.apply();
+    }
+
+    /** From CarAcc: the car's ignition changed (first: the first reading since the app started). */
+    static void accChanged(boolean on, boolean first, String detail) {
+        if (app == null) return;
+        if (!on) {
+            log(app, "car switched off (" + detail + ")");
+            accOffE = SystemClock.elapsedRealtime();
+            App.MAIN.removeCallbacks(retry);
+            if (player != null) { log(app, "car off during the dua: stopped, volume put back"); stop(app); }
+            markAwake(true);
+            return;
+        }
+        if (!first) { start("car switched on (" + detail + ")", accOffE); return; }
+        // The first reading since the app started: a switch-off seen before the app was closed, and
+        // not yet followed by a dua, means this is a new start, if it was not long ago.
+        long awakeSince = awakeAtStartU < 0 ? Long.MAX_VALUE : SystemClock.uptimeMillis() - awakeAtStartU;
+        if (accOffE >= 0 && accOffE > lastPlayed && awakeSince <= LATE_LIMIT_MS) {
+            start("car switched on (" + detail + ", seen as the app started)", accOffE);
+        } else {
+            log(app, "car is on (" + detail + ")");
+        }
     }
 
     /**

@@ -76,6 +76,7 @@ public class App extends Application {
         try { Fuel.start(this); } catch (Throwable t) { Log.w(Ui.TAG, "fuel: " + t); }
         try { AudioTuner.apply(this); } catch (Throwable t) { Log.w(Ui.TAG, "audio: " + t); }
         try { Dua.watch(this); } catch (Throwable t) { Log.w(Ui.TAG, "dua watch: " + t); }
+        try { CarAcc.start(this); } catch (Throwable t) { Log.w(Ui.TAG, "car acc: " + t); }
         final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
             @Override public void uncaughtException(Thread t, Throwable e) {
