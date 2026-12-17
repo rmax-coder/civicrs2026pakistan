@@ -14,6 +14,8 @@
 #  - Battery saver stopping GPS in the background -> CivicPlay is on the battery whitelist
 #  - Quick boot killing apps at switch-off -> checks QuickBootManager is still disabled
 #  - Needing a computer to reinstall    -> a copy of the APK is kept on the unit (/sdcard/CivicPlay)
+#  - Safar ki dua not playing           -> checks the recording is there and the ignition can be read
+#                                          (see docs/civicplay-install.md, "Safar ki dua")
 # The steering-wheel app (Voice Key) is only checked, never changed.
 set -u
 DEV=${1:?usage: lock-in.sh <ip:port> [CivicPlay.apk]}
@@ -46,6 +48,7 @@ $A shell cmd notification allow_listener $PKG/$PKG.MediaListener
 $A shell cmd deviceidle whitelist +$PKG >/dev/null
 $A shell pm grant $PKG android.permission.RECORD_AUDIO                      # "Hey Claude"
 $A shell appops set $PKG SYSTEM_ALERT_WINDOW allow                           # Claude's answers on screen, opening Maps
+$A shell appops set $PKG GET_USAGE_STATS allow                               # Source button: sees the car's media screens
 
 echo "Home screen"
 $A shell cmd package set-home-activity $PKG/.Launcher >/dev/null
@@ -67,6 +70,14 @@ $A shell cmd deviceidle whitelist | tr -d '\r' | grep -q "$PKG" && echo "OK   Ba
 $A shell pm list packages -d | tr -d '\r' | grep -q 'quickbootmanager' \
   && echo "OK   Quick boot off (apps survive switch-off)" \
   || echo "WARN QuickBootManager is enabled: switch-off may kill apps (see docs/civic-v1.28-button-shortcuts.md, step 4b)"
+$A shell appops get $PKG GET_USAGE_STATS | tr -d '\r' | grep -q allow && echo "OK   Usage access (Source button)" || echo "FAIL Usage access"
+$A shell ls /sdcard/Android/data/$PKG/files/ 2>/dev/null | tr -d '\r' | grep -q '^dua\.' \
+  && echo "OK   Safar ki dua recording" || echo "FAIL No dua recording: settings > Safar ki dua > Recording"
+$A shell am broadcast -a $PKG.CONFIG -p $PKG >/dev/null 2>&1   # wakes CivicPlay if it was closed
+sleep 3
+$A logcat -d | tr -d '\r' | grep -E "CivicPlay: (car acc: reading|dua: car (is|switched) on)" | tail -1 | grep -q . \
+  && echo "OK   Ignition readable (dua plays on every switch-on)" \
+  || echo "--   Ignition reading not seen in the log yet (normal right after a restart; check again in a minute)"
 if $A shell pm path dev.bilal.voicekey >/dev/null 2>&1; then
   $A shell dumpsys activity services dev.bilal.voicekey | tr -d '\r' | grep -q 'KeyService' \
     && echo "OK   Steering-wheel buttons (Voice Key) running" \

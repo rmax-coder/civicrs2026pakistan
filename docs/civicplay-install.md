@@ -64,11 +64,40 @@ Home presses CivicPlay already receives; Voice Key and the wheel buttons are unc
 
 ### Safar ki dua
 
-CivicPlay plays your recording of the travel prayer each time the car is switched on. The unit sleeps
-rather than restarts when the car is off, so "switched on" means the screen came on after more than a
-minute of deep sleep (or a full restart). The steering-wheel screen-off button does not trigger it,
-because the unit stays awake while the car runs. Music pauses while it plays; at most once in ten
-minutes. It plays at 30% volume and puts your volume back afterwards. Choose the recording in settings > Safar ki dua > Recording, or copy it over adb to
+CivicPlay plays your recording of the travel prayer **every time the car is switched on**, however
+long it was off: a few seconds or a few days. There is no "once in ten minutes" rule any more.
+
+How it knows the car was switched on (whichever comes first; one start plays once):
+- **The ignition itself**, read from the head unit's car service four times a second (the car's
+  CAN-bus ACC, vehicle property 0x21400054, and the ACC wire, 0x21400047). This is the only signal
+  for a short stop: when the car is off for a few seconds the unit does not sleep or tell Android
+  anything, it only darkens the screen. (`CarAcc.java`)
+- The unit's own ignition-on broadcast after a longer stop (`autochips.intent.action.QB_POWERON`).
+- The screen on after a minute or more of deep sleep, checked every second, which needs no broadcast.
+- CivicPlay starting up again after the firmware closed it while the car was off (the last "awake"
+  time and the last switch-off are saved, so the start is still seen).
+- A full restart of the unit.
+
+Making sure it is heard:
+- A private copy of the recording is kept inside the app, because right after a full restart the
+  storage where the recording lives is not ready yet (this is why it once stayed silent).
+- If the recording or the audio is not ready, it keeps trying for 60 s; if playback does not move,
+  it starts it again.
+- Music pauses while it plays (and is paused again if it starts by itself). It plays at 30% volume,
+  then puts your volume back. If you turn the volume up or down during the dua, your choice stays.
+  Switching the car off mid-dua stops it and puts the volume back.
+
+Every decision is written to `/sdcard/Android/data/pk.civicplay/files/dua-log.txt` (and to logcat
+as `CivicPlay: dua:`), so a missed start can be traced. Tested in the car on 17 Dec 2026: switched
+off for 17 s, the dua started the moment the car came back on.
+
+Over adb, for testing: `am broadcast -a pk.civicplay.CONFIG -p pk.civicplay --ez duaTest true`
+plays it as at a start (`--ez noCard true`: from the private copy, as right after a restart);
+`--ei duaSleepTest 120` pretends the unit slept 120 s; `--ez duaKillTest true` closes the app as if
+the firmware killed it while the car was off; `--es key duaReport --ei ivalue 1` sends the result of
+the next start to your phone (ntfy), once.
+
+Choose the recording in settings > Safar ki dua > Recording, or copy it over adb to
 `/sdcard/Android/data/pk.civicplay/files/dua.mp3` (any audio extension).
 
 ### How the speed is "live"
