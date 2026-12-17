@@ -263,6 +263,10 @@ public class SettingsActivity extends Activity {
         else gps = nav.satsSeen > 0 ? "Searching (" + nav.satsSeen + " seen)" : "No fix yet";
         row("GPS", gps, Ui.TEXT2, null);
 
+        header("Recent-apps key");
+        String pl = Cfg.p(this).getString("playlistUrl", "");
+        row("Opens YouTube Music playlist", pl.isEmpty() ? "Not set" : "music x", pl.isEmpty() ? Ui.TEXT2 : Ui.GREEN, null);
+        note("The head unit's Recent-apps key opens your playlist and goes straight to the end, to the songs added last.");
         header("Source button");
         cycle("Source button", "sourceTakeover", new int[]{1, 0}, new String[]{"YouTube Music only", "Car decides (as before)"}, Cfg.sourceTakeover(this));
         note("YouTube Music only: one press opens and plays it, two quick presses pause. The car's own Bluetooth, "
