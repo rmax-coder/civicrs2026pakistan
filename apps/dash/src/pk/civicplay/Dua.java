@@ -109,6 +109,9 @@ final class Dua {
         }, "dua-copy").start();
     }
 
+    /** True while the dua is playing. */
+    static boolean playing() { return player != null; }
+
     static boolean on(Context c) { return Cfg.p(c).getBoolean("duaOn", true); }
 
     // ---- Noticing the car being switched on ----------------------------------------------------

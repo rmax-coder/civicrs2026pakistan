@@ -61,6 +61,7 @@ final class SourceButton {
             if (ts <= lastEventTs || e.getEventType() != UsageEvents.Event.MOVE_TO_FOREGROUND) continue;
             lastEventTs = ts;
             String p = e.getPackageName();
+            ReverseCamera.foreground(p, ts);
             if (isSourceApp(p)) { flashTs = ts; continue; }
             // A press is the unit's screen flashing and, right after, Voice Key bringing YouTube Music up.
             // (Opening the Bluetooth screen by hand has no YouTube Music after it, so it is not counted.)
@@ -73,6 +74,7 @@ final class SourceButton {
         }
         if (count == 1 && now - lastPressTs < 1500) keepPlaying();            // the flash takes the audio: play again
         if (count > 0 && now - lastPressTs > GAP_MS) count = 0;                // the presses are over
+        ReverseCamera.tick(app);
     }
 
     private static boolean isSourceApp(String p) {
@@ -85,7 +87,7 @@ final class SourceButton {
         lastPressTs = ts;
         Log.e(Ui.TAG, "source button: press " + count);
         if (count == 1) keepPlaying();
-        else if (count == 2) control(false);
+        else if (count == 2) { ReverseCamera.userPaused(); control(false); }
         // Three or more: nothing more; Source is for YouTube Music only.
     }
 

@@ -99,6 +99,7 @@ final class CarSource implements ServiceConnection {
         MediaController m = Media.get(app).find(SourceButton.YT_MUSIC);
         if (second) {                                             // two presses: pause
             Log.e(Ui.TAG, "source takeover: double press, pause");
+            ReverseCamera.userPaused();
             if (m != null) try { m.getTransportControls().pause(); } catch (Throwable ignored) { }
             return;
         }
