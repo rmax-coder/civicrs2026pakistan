@@ -72,6 +72,7 @@ public class App extends Application {
         } catch (Throwable t) { Log.w(Ui.TAG, "route receiver: " + t); }
         try { Dimmer.apply(this); } catch (Throwable t) { Log.w(Ui.TAG, "dimmer: " + t); }
         try { CarSource.start(this); } catch (Throwable t) { Log.w(Ui.TAG, "source takeover: " + t); }
+        try { VolumeKey.start(this); } catch (Throwable t) { Log.w(Ui.TAG, "volume key: " + t); }
         try { SourceButton.start(this); } catch (Throwable t) { Log.w(Ui.TAG, "source button: " + t); }
         try { Fuel.start(this); } catch (Throwable t) { Log.w(Ui.TAG, "fuel: " + t); }
         try { AudioTuner.apply(this); } catch (Throwable t) { Log.w(Ui.TAG, "audio: " + t); }
