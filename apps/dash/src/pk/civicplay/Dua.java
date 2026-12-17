@@ -129,6 +129,12 @@ final class Dua {
                 .putLong("duaAwakeE", -1).putLong("duaAwakeU", -1).commit();
             bootStart = nowE < LATE_LIMIT_MS;
         }
+        int left = p.getInt("duaVolume", -1);
+        if (left >= 0) {
+            try { ((AudioManager) app.getSystemService(Context.AUDIO_SERVICE)).setStreamVolume(AudioManager.STREAM_MUSIC, left, 0); } catch (Throwable ignored) { }
+            p.edit().remove("duaVolume").commit();
+            log(app, "volume put back to " + left + " (the last dua was cut short)");
+        }
         log(app, "app started (" + (sameBoot ? "same boot" : "new boot") + ", unit up " + nowE / 1000 + " s, slept "
             + (nowE - nowU) / 1000 + " s in all)");
 
@@ -146,6 +152,8 @@ final class Dua {
                 } else if (QB_OFF.equals(a)) {
                     log(app, "ignition off");
                     qbOffE = SystemClock.elapsedRealtime();
+                    App.MAIN.removeCallbacks(retry);
+                    if (player != null) { log(app, "car off during the dua: stopped, volume put back"); stop(app); }
                     markAwake(true);
                     try { ParkNotify.carOff(app, true); } catch (Throwable t) { Log.e(Ui.TAG, "park: " + t); }
                 } else if (Intent.ACTION_SCREEN_OFF.equals(a)) {
@@ -327,7 +335,12 @@ final class Dua {
                 }, App.MAIN).build();
             am.requestAudioFocus(focus);                       // music pauses while the dua plays
             int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-            if (savedVolume < 0) savedVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            if (savedVolume < 0) {
+                // A dua cut short by a switch-off left the volume at 30%: put back the one from before it.
+                int left = Cfg.p(ctx).getInt("duaVolume", -1);
+                savedVolume = left >= 0 ? left : am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                Cfg.p(ctx).edit().putInt("duaVolume", savedVolume).commit();
+            }
             am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(1, Math.round(max * VOLUME)), 0);
             player = new MediaPlayer();
             player.setAudioAttributes(aa);
@@ -350,6 +363,7 @@ final class Dua {
             try { ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).setStreamVolume(AudioManager.STREAM_MUSIC, savedVolume, 0); }
             catch (Throwable ignored) { }
             savedVolume = -1;
+            try { Cfg.p(c).edit().remove("duaVolume").commit(); } catch (Throwable ignored) { }
         }
         if (c != null && focus != null) {
             try { ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).abandonAudioFocusRequest(focus); } catch (Throwable ignored) { }
