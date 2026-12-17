@@ -45,6 +45,33 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onPause() { super.onPause(); Recorder.stopPlayback(); }
 
+    /** Opened with "pastePlaylist": once on screen (only then may the clipboard be read), saves the
+     *  YouTube Music playlist link copied on the unit for the Recent-apps key, then closes. */
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (!focus || !getIntent().getBooleanExtra("pastePlaylist", false)) return;
+        getIntent().removeExtra("pastePlaylist");
+        String link = null;
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            android.content.ClipData clip = cm.getPrimaryClip();
+            if (clip != null && clip.getItemCount() > 0) {
+                CharSequence t = clip.getItemAt(0).coerceToText(this);
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("https?://\\S*list=[A-Za-z0-9_-]+\\S*").matcher(t == null ? "" : t);
+                if (m.find()) link = m.group();
+            }
+        } catch (Throwable t) { android.util.Log.e(Ui.TAG, "paste playlist: " + t); }
+        if (link != null) {
+            Cfg.put(this, "playlistUrl", link);
+            android.util.Log.e(Ui.TAG, "paste playlist: saved " + link);
+            android.widget.Toast.makeText(this, "Playlist saved for the Recent-apps key", android.widget.Toast.LENGTH_SHORT).show();
+        } else {
+            android.util.Log.e(Ui.TAG, "paste playlist: no playlist link on the clipboard");
+            android.widget.Toast.makeText(this, "No playlist link copied", android.widget.Toast.LENGTH_LONG).show();
+        }
+        finish();
+    }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
