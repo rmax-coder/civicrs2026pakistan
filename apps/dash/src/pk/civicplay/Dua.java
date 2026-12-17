@@ -243,7 +243,8 @@ final class Dua {
     static void testKill() {
         long e = SystemClock.elapsedRealtime(), u = SystemClock.uptimeMillis();
         log(app, "test: closing the app as if killed during 120 s of sleep");
-        Cfg.p(app).edit().putInt("duaBoot", bootCount(app)).putLong("duaAwakeE", e - 120_000).putLong("duaAwakeU", u - 3_000).commit();
+        Cfg.p(app).edit().putInt("duaBoot", bootCount(app)).putLong("duaAwakeE", e - 120_000).putLong("duaAwakeU", u - 3_000)
+            .putLong("duaPlayedE", e - 600_000).commit();   // the last dua was at the start of the last drive
         App.MAIN.removeCallbacks(tick);
         android.os.Process.killProcess(android.os.Process.myPid());
     }
