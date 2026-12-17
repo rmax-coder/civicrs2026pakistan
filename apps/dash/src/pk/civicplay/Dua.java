@@ -68,7 +68,7 @@ final class Dua {
 
     /** The recording: in the app's storage on the SD card, else the private copy kept for early wake-up. */
     static File file(Context c) {
-        File f = find(c.getExternalFilesDir(null));
+        File f = testNoCard ? null : find(c.getExternalFilesDir(null));
         if (f != null && f.canRead()) return f;
         return find(c.getFilesDir());
     }
@@ -220,6 +220,15 @@ final class Dua {
         attempts = 0;
         App.MAIN.removeCallbacks(retry);
         attempt();
+    }
+
+    /** Test over adb: a car start as after a restart; noCard plays as if the SD card storage were not back yet. */
+    static boolean testNoCard;
+    static void test(boolean noCard) {
+        testNoCard = noCard;
+        lastPlayed = -1;
+        start("test start" + (noCard ? " without the SD card" : ""), -1);
+        App.MAIN.postDelayed(new Runnable() { @Override public void run() { testNoCard = false; } }, 10_000);
     }
 
     private static final Runnable retry = new Runnable() { @Override public void run() { attempt(); } };

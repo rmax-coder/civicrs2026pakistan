@@ -45,6 +45,7 @@ public class App extends Application {
                         c.startActivity(new android.content.Intent(c, SettingsActivity.class).putExtra("pastePlaylist", true)
                             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
                     }
+                    if (i.getBooleanExtra("duaTest", false)) Dua.test(i.getBooleanExtra("noCard", false));
                     if (i.getBooleanExtra("speedTest", false)) {
                         ParkNotify.post(c, "Speed 104 km/h (test)", "Test: above " + Cfg.speedAlert(c) + " km/h alert. Tap to see where.",
                             null, "warning", "high");
