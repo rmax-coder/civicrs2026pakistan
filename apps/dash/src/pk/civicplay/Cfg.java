@@ -61,6 +61,8 @@ final class Cfg {
     static int speedPhone(Context c) { return p(c).getInt("speedPhone", 1); }
     /** 1: CivicPlay takes the Source button from the car's own software (YouTube Music only); 0: off. */
     static int sourceTakeover(Context c) { return p(c).getInt("sourceTakeover", 1); }
+    /** Priority CivicPlay registers the Source key at with the car service (higher goes first). */
+    static int sourcePriority(Context c) { return p(c).getInt("sourcePrio", 10); }
     /** The private ntfy topic the phone subscribes to; empty until set. */
     static String ntfyTopic(Context c) { return p(c).getString("ntfyTopic", ""); }
 

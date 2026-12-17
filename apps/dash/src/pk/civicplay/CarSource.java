@@ -61,10 +61,11 @@ final class CarSource implements ServiceConnection {
             d.writeInterfaceToken(IINPUT);
             d.writeStrongBinder(listener);
             d.writeIntArray(new int[]{KEYCODE_CAR_MODE});
-            d.writeIntArray(new int[]{PRIORITY_HIGH});
+            int prio = Cfg.sourcePriority(app);
+            d.writeIntArray(new int[]{prio});
             input.transact(2, d, r, 0); r.readException();               // ICarInput.registerInputListener
             d.recycle(); r.recycle();
-            Log.e(Ui.TAG, "source takeover: registered for the Source key");
+            Log.e(Ui.TAG, "source takeover: registered for the Source key at priority " + prio);
         } catch (Throwable t) { Log.e(Ui.TAG, "source takeover register: " + t); }
     }
 
