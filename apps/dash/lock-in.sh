@@ -38,6 +38,9 @@ if [ -n "$APK" ]; then
   $A push "$APK" /sdcard/CivicPlay/CivicPlay.apk >/dev/null && echo "Spare copy: /sdcard/CivicPlay/CivicPlay.apk"
 fi
 $A shell pm path $PKG >/dev/null 2>&1 || { echo "CivicPlay is not installed: pass the APK as the second argument"; exit 1; }
+# An install leaves the app stopped: nothing (the dua's ignition watch included) runs until it is
+# opened once. Opening Home starts it.
+$A shell am start -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null 2>&1
 
 echo "Permissions"
 $A shell pm grant $PKG android.permission.ACCESS_FINE_LOCATION
