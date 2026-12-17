@@ -17,7 +17,6 @@ import android.util.Log;
  * which shows up in the usage events. Watching those every 50 ms gives the presses:
  *   1 press:   YouTube Music, playing (the flash pauses it; it is played again at once)
  *   2 presses: pause
- *   3 presses: the unit's own Bluetooth music screen (radio, USB and the rest are one tap away there)
  * Needs usage access (granted over adb).
  */
 final class SourceButton {
@@ -87,19 +86,7 @@ final class SourceButton {
         Log.e(Ui.TAG, "source button: press " + count);
         if (count == 1) keepPlaying();
         else if (count == 2) control(false);
-        else if (count == 3) {
-            count = 0;
-            ignoreUntil = System.currentTimeMillis() + 1500;
-            // After Voice Key has opened YouTube Music for this press, show the unit's own media screen.
-            App.MAIN.postDelayed(new Runnable() {
-                @Override public void run() {
-                    try {
-                        app.startActivity(new Intent(Intent.ACTION_MAIN).setComponent(FACTORY_MEDIA)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
-                    } catch (Throwable t) { Log.e(Ui.TAG, "source button open: " + t); }
-                }
-            }, 250);
-        }
+        // Three or more: nothing more; Source is for YouTube Music only.
     }
 
     /** Plays YouTube Music if it is paused (at most every 100 ms). */
