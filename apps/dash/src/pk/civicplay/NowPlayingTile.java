@@ -72,8 +72,7 @@ final class NowPlayingTile extends View implements Media.Listener {
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (e.getActionMasked() == MotionEvent.ACTION_UP && getContext() instanceof Launcher) {
-            String pkg = media.pkg != null ? media.pkg : SourceButton.YT_MUSIC;
-            ((Launcher) getContext()).openPackage(pkg);
+            ((Launcher) getContext()).openNowPlaying();
         }
         return true;
     }

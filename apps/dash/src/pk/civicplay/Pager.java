@@ -15,7 +15,11 @@ import android.view.animation.PathInterpolator;
 
 /** Horizontal pages (Dashboard first, then app pages) with swipe, snap and page dots. */
 final class Pager extends ViewGroup {
-    interface Listener { void onPage(int page, float position); }
+    interface Listener {
+        void onPage(int page, float position);
+        /** A swipe to the right on the first page (there is no page before it). */
+        void onSwipePastStart();
+    }
 
     private float pos;               // page position, 0 = Dashboard
     private int target;
@@ -153,7 +157,10 @@ final class Pager extends ViewGroup {
                 if (dragging && Math.abs(v) > minFling) to = v < 0 ? (int) Math.floor(pos) + 1 : (int) Math.ceil(pos) - 1;
                 to = Math.max(0, Math.min(getChildCount() - 1, to));
                 if (dragging && Math.abs(to - startPos) > 1) to = Math.round(startPos) + (to > startPos ? 1 : -1);
+                // Pulled right past the first page: hand it on (opens the song's player).
+                boolean pastStart = dragging && Math.round(startPos) == 0 && (pos < -0.06f || v > minFling * 2);
                 dragging = false;
+                if (pastStart && listener != null) listener.onSwipePastStart();
                 recycle();
                 goTo(to, true);
                 return true;

@@ -330,6 +330,19 @@ public class Launcher extends Activity implements Apps.Listener, Media.Listener,
         root.pager.invalidate();
     }
 
+    /** Swipe right on the Dashboard: YouTube Music's player for the song now (its video, if it has one). */
+    @Override public void onSwipePastStart() { openNowPlaying(); }
+
+    /** Opens the music app on its now-playing screen (the app's own link to it), else the app itself. */
+    void openNowPlaying() {
+        try {
+            android.media.session.MediaController m = Media.get(this).find(SourceButton.YT_MUSIC);
+            android.app.PendingIntent pi = m == null ? null : m.getSessionActivity();
+            if (pi != null) { pi.send(); return; }
+        } catch (Throwable t) { Log.w(Ui.TAG, "now playing: " + t); }
+        openPackage(SourceButton.YT_MUSIC);
+    }
+
     @Override public void onPage(int page, float position) {
         if (root != null) root.sidebar.setDashboard(position < 0.5f);
     }
