@@ -40,6 +40,8 @@ final class ReverseCamera implements ServiceConnection {
     private final Listener listener = new Listener();
     private boolean bound;
 
+    private static Context ctx;
+
     // what is on screen, from the usage events (wall clock)
     private static volatile boolean cameraUp;
     private static volatile boolean keep;                 // keep the music playing while the camera is up
@@ -49,7 +51,7 @@ final class ReverseCamera implements ServiceConnection {
     private int presses;
     private boolean isDown, held, cameraAtFirst;
 
-    private ReverseCamera(Context c) { app = c.getApplicationContext(); }
+    private ReverseCamera(Context c) { app = c.getApplicationContext(); ctx = app; }
 
     static void start(Context c) {
         if (I == null) I = new ReverseCamera(c);
@@ -65,10 +67,12 @@ final class ReverseCamera implements ServiceConnection {
                 cameraUp = true;
                 keep = ts - lastYtPlaying < 2500;
                 Log.e(Ui.TAG, "camera up" + (keep ? ": keeping the music playing" : ""));
+                if (ctx != null) Dimmer.camera(ctx, true);
             }
         } else if (cameraUp) {
             cameraUp = false;
             keep = false;
+            if (ctx != null) Dimmer.camera(ctx, false);
         }
     }
 

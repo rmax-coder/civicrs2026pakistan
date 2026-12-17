@@ -19,6 +19,20 @@ final class Dimmer {
     private Dimmer() { }
 
     private static View layer;
+    /** The car's camera (front or back) is on screen: no dimming over it. */
+    private static boolean camera;
+
+    /** From ReverseCamera: the camera screen came up or went away. Any thread. */
+    static void camera(final Context c, final boolean up) {
+        App.MAIN.post(new Runnable() {
+            @Override public void run() {
+                if (camera == up) return;
+                camera = up;
+                Log.e(Ui.TAG, "dimmer: " + (up ? "off for the camera" : "back on"));
+                apply(c);
+            }
+        });
+    }
 
     /** Puts the layer up at the strength set in Settings (0 removes it). Safe to call often. */
     static void apply(Context ctx) {
@@ -30,7 +44,7 @@ final class Dimmer {
                 if (layer != null) { wm.removeView(layer); layer = null; }
                 return;
             }
-            int colour = Math.round(pct * 2.55f) << 24;   // black at that opacity
+            int colour = camera ? 0 : Math.round(pct * 2.55f) << 24;   // black at that opacity; clear over the camera
             if (layer != null) { layer.setBackgroundColor(colour); return; }
             View v = new View(c);
             v.setBackgroundColor(colour);
