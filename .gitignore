@@ -9,3 +9,4 @@ applied-*.txt
 build/
 .DS_Store
 __pycache__/
+apps/dash/preview/libs/

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pk.civicplay"
+    android:versionCode="57" android:versionName="1.34.1">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
+
+    <!-- Map tiles -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <!-- Live position and speed from the unit's GPS (asked for on first start) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- A Home screen lists every app -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- "Hey Claude": the microphone, a foreground service to keep listening, and (optional) the overlay
+         that shows answers over other apps and lets Claude open Maps or YouTube from the background -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- Granted over adb: lets the Source-button fix see the unit's media screens come up -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <!-- Optional, granted only over adb: lets the app restore its own notification access if the firmware clears it -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
+    <!-- Safar ki dua: wake the app at a restart, at ignition and when the phone's Bluetooth joins -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+
+    <application android:name=".App" android:label="CivicPlay" android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false" android:largeHeap="true" android:hardwareAccelerated="true"
+        android:supportsRtl="false" android:resizeableActivity="true" android:theme="@style/Home">
+
+        <activity android:name=".Launcher" android:exported="true" android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true" android:stateNotNeeded="true" android:resumeWhilePausing="true"
+            android:excludeFromRecents="true" android:windowSoftInputMode="adjustNothing"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density|fontScale|locale|layoutDirection|touchscreen|mcc|mnc">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.HOME"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".SettingsActivity" android:exported="false" android:label="CivicPlay Settings"
+            android:theme="@style/Settings" android:taskAffinity="pk.civicplay.settings" android:excludeFromRecents="true"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"/>
+
+        <service android:name=".VoiceService" android:exported="false" android:process=":voice"
+            android:foregroundServiceType="microphone"/>
+
+        <!-- The Recent-apps key opens the owner's YouTube Music playlist (accessibility key filter) -->
+        <!-- Starts the app if the firmware killed it while the car was off; the dua check runs at app start -->
+        <receiver android:name=".DuaWake" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="autochips.intent.action.QB_POWERON"/>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+
+        <service android:name=".MenuKeyService" android:exported="true"
+            android:label="CivicPlay Recent-apps key"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/menu_key"/>
+        </service>
+
+        <service android:name=".RecorderService" android:exported="false"
+            android:foregroundServiceType="microphone"/>
+
+        <service android:name=".MediaListener" android:exported="true" android:label="CivicPlay Now Playing"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
+        </service>
+    </application>
+</manifest>
