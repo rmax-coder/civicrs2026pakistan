@@ -20,19 +20,26 @@ final class SourceGuard {
 
     static final String YT_MUSIC = "com.google.android.apps.youtube.music";
     private static final String[] SOURCE_APPS = {"com.bw.mediaplayer", "com.bw.ipod"};
-    private static boolean ytWasPlaying;
     private static long resumedAt;
 
-    /** Each playback change of any session: notices YouTube Music going from playing to paused. */
-    static void onPlaybackChanged(Context c, Iterable<MediaController> controllers) {
-        for (MediaController m : controllers) {
+    /** Each playback change of any session: when YouTube Music is paused, checks for a Source press. */
+    static void onPlaybackChanged(final Context c, Iterable<MediaController> controllers) {
+        for (final MediaController m : controllers) {
             if (!YT_MUSIC.equals(m.getPackageName())) continue;
-            PlaybackState s = m.getPlaybackState();
-            boolean playing = s != null && Media.isPlaying(s.getState());
-            if (ytWasPlaying && !playing && sourceScreenJustShown(c)) resume(m);
-            ytWasPlaying = playing;
+            if (playing(m)) return;
+            // The unit records the screen change a moment after the pause can arrive: look now and twice more.
+            for (long d : new long[]{0, 250, 600}) {
+                App.MAIN.postDelayed(new Runnable() {
+                    @Override public void run() { if (!playing(m) && sourceScreenJustShown(c)) resume(m); }
+                }, d);
+            }
             return;
         }
+    }
+
+    private static boolean playing(MediaController m) {
+        PlaybackState s = m.getPlaybackState();
+        return s != null && Media.isPlaying(s.getState());
     }
 
     /** True if the unit's Bluetooth, iPod, radio or AUX screen came to the front in the last 2 s. */
@@ -40,7 +47,7 @@ final class SourceGuard {
         try {
             UsageStatsManager u = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
             long now = System.currentTimeMillis();
-            UsageEvents ev = u.queryEvents(now - 2000, now + 1000);
+            UsageEvents ev = u.queryEvents(now - 2500, now + 1000);
             UsageEvents.Event e = new UsageEvents.Event();
             while (ev != null && ev.hasNextEvent()) {
                 ev.getNextEvent(e);
@@ -60,8 +67,7 @@ final class SourceGuard {
         for (long d : new long[]{150, 400}) {          // and again only if it is still paused
             App.MAIN.postDelayed(new Runnable() {
                 @Override public void run() {
-                    PlaybackState s = m.getPlaybackState();
-                    if (s == null || !Media.isPlaying(s.getState())) play(m);
+                    if (!playing(m)) play(m);
                 }
             }, d);
         }
