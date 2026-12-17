@@ -28,7 +28,7 @@ final class SourceGuard {
             if (!YT_MUSIC.equals(m.getPackageName())) continue;
             if (playing(m)) return;
             // The unit records the screen change a moment after the pause can arrive: look now and twice more.
-            for (long d : new long[]{0, 250, 600}) {
+            for (long d : new long[]{0, 100, 200, 300, 400, 550, 700, 900}) {   // every 0.1 s until the unit reports it
                 App.MAIN.postDelayed(new Runnable() {
                     @Override public void run() { if (!playing(m) && sourceScreenJustShown(c)) resume(m); }
                 }, d);
