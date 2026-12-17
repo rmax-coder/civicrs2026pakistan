@@ -31,6 +31,9 @@ public class App extends Application {
         App.MAIN.postDelayed(new Runnable() {   // after Voice Key has restored its own helper at boot
             @Override public void run() { MenuKey.ensureEnabled(App.this); }
         }, 20000);
+        App.MAIN.postDelayed(new Runnable() {   // check again once it has had time to connect
+            @Override public void run() { MenuKey.ensureEnabled(App.this); }
+        }, 45000);
         try {   // one-off setup over adb: set Home/Work and their map spots without the UI
             registerReceiver(new android.content.BroadcastReceiver() {
                 @Override public void onReceive(android.content.Context c, android.content.Intent i) {

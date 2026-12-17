@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pk.civicplay"
-    android:versionCode="44" android:versionName="1.30.1">
+    android:versionCode="45" android:versionName="1.30.2">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
 
     <!-- Map tiles -->
@@ -56,7 +56,7 @@
             android:foregroundServiceType="microphone"/>
 
         <!-- The Recent-apps key opens the owner's YouTube Music playlist (accessibility key filter) -->
-        <service android:name=".MenuKeyService" android:exported="true" android:process=":keys"
+        <service android:name=".MenuKeyService" android:exported="true"
             android:label="CivicPlay Recent-apps key"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>

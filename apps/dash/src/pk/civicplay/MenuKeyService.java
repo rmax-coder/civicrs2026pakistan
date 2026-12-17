@@ -96,6 +96,13 @@ public class MenuKeyService extends AccessibilityService {
         for (int i = 0; i < n.getChildCount(); i++) find(n.getChild(i), best, bestH, r, depth + 1);
     }
 
+    /** True while Android has this helper connected; MenuKey re-toggles it when it is not. */
+    static volatile boolean connected;
+
+    @Override protected void onServiceConnected() { connected = true; Log.e(Ui.TAG, "menu key: helper connected"); }
+    @Override public boolean onUnbind(Intent i) { connected = false; return super.onUnbind(i); }
+    @Override public void onDestroy() { connected = false; super.onDestroy(); }
+
     @Override public void onAccessibilityEvent(AccessibilityEvent event) { }
     @Override public void onInterrupt() { }
 }
