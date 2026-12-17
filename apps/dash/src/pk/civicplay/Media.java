@@ -150,15 +150,19 @@ final class Media {
 
     boolean attached() { return attached; }
 
+    /** The session of an app, if it has one. Any thread (reads a copy of the list). */
+    MediaController find(String pkg) {
+        Object[] list = controllers.toArray();
+        for (Object o : list) { MediaController c = (MediaController) o; if (c != null && pkg.equals(c.getPackageName())) return c; }
+        return null;
+    }
+
     private final MediaSessionManager.OnActiveSessionsChangedListener sessions = new MediaSessionManager.OnActiveSessionsChangedListener() {
         @Override public void onActiveSessionsChanged(List<MediaController> list) { setControllers(list); }
     };
 
     private final MediaController.Callback callback = new MediaController.Callback() {
-        @Override public void onPlaybackStateChanged(PlaybackState state) {
-            try { SourceGuard.onPlaybackChanged(ctx, controllers); } catch (Throwable ignored) { }
-            pick();
-        }
+        @Override public void onPlaybackStateChanged(PlaybackState state) { pick(); }
         @Override public void onMetadataChanged(MediaMetadata metadata) { pick(); }
         @Override public void onSessionDestroyed() {
             if (msm != null) {
