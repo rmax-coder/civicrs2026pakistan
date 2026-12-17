@@ -63,7 +63,7 @@ final class Dua {
     private static int attempts, regains, generation;
     private static MediaPlayer player;
     private static AudioFocusRequest focus;
-    private static int savedVolume = -1;
+    private static int savedVolume = -1, duaVolume = -1;
 
     // ---- The recording -------------------------------------------------------------------------
 
@@ -341,7 +341,8 @@ final class Dua {
                 savedVolume = left >= 0 ? left : am.getStreamVolume(AudioManager.STREAM_MUSIC);
                 Cfg.p(ctx).edit().putInt("duaVolume", savedVolume).commit();
             }
-            am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.max(1, Math.round(max * VOLUME)), 0);
+            duaVolume = Math.max(1, Math.round(max * VOLUME));
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, duaVolume, 0);
             player = new MediaPlayer();
             player.setAudioAttributes(aa);
             player.setDataSource(f.getAbsolutePath());
@@ -360,8 +361,13 @@ final class Dua {
     static void stop(Context c) {
         if (player != null) { try { player.release(); } catch (Throwable ignored) { } player = null; }
         if (c != null && savedVolume >= 0) {
-            try { ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).setStreamVolume(AudioManager.STREAM_MUSIC, savedVolume, 0); }
-            catch (Throwable ignored) { }
+            try {
+                AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+                // Turned up or down during the dua: that is the volume wanted now, so it stays.
+                if (duaVolume < 0 || am.getStreamVolume(AudioManager.STREAM_MUSIC) == duaVolume)
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, savedVolume, 0);
+            } catch (Throwable ignored) { }
+            duaVolume = -1;
             savedVolume = -1;
             try { Cfg.p(c).edit().remove("duaVolume").commit(); } catch (Throwable ignored) { }
         }
