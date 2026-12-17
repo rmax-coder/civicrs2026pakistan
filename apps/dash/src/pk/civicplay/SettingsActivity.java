@@ -263,6 +263,10 @@ public class SettingsActivity extends Activity {
         else gps = nav.satsSeen > 0 ? "Searching (" + nav.satsSeen + " seen)" : "No fix yet";
         row("GPS", gps, Ui.TEXT2, null);
 
+        header("Source button");
+        cycle("Source button", "sourceTakeover", new int[]{1, 0}, new String[]{"YouTube Music only", "Car decides (as before)"}, Cfg.sourceTakeover(this));
+        note("YouTube Music only: one press opens and plays it, two quick presses pause. The car's own Bluetooth, "
+            + "iPod and radio switching no longer reacts to the button (open those from the apps instead).");
         header("Parking alert");
         cycle("Car parked notification to phone", "parkAlert", new int[]{1, 0}, new String[]{"On", "Off"}, Cfg.parkAlert(this));
         cycle("Over " + Cfg.speedAlert(this) + " km/h alert to phone", "speedPhone", new int[]{1, 0}, new String[]{"On", "Off"}, Cfg.speedPhone(this));

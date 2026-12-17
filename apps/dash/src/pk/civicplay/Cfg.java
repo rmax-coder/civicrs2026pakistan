@@ -59,6 +59,8 @@ final class Cfg {
     static int parkAlert(Context c) { return p(c).getInt("parkAlert", 1); }
     /** 1: the over-speed alert also goes to the phone (ntfy); 0: on the screen only. */
     static int speedPhone(Context c) { return p(c).getInt("speedPhone", 1); }
+    /** 1: CivicPlay takes the Source button from the car's own software (YouTube Music only); 0: off. */
+    static int sourceTakeover(Context c) { return p(c).getInt("sourceTakeover", 1); }
     /** The private ntfy topic the phone subscribes to; empty until set. */
     static String ntfyTopic(Context c) { return p(c).getString("ntfyTopic", ""); }
 
