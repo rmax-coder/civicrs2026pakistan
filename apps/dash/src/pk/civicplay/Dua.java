@@ -37,7 +37,7 @@ import java.util.Locale;
  *    is saved, so the sleep since then is still seen;
  *  - a full restart of the unit.
  * The steering wheel's screen-off button does not count: the car is running then, so the unit stays
- * awake. If the recording or the audio system is not ready yet, it keeps trying for 30 s, and it
+ * awake. If the recording or the audio system is not ready yet, it keeps trying for 60 s, and it
  * restarts the recording if playback does not move. Every decision is written to dua-log.txt.
  */
 final class Dua {
@@ -50,7 +50,7 @@ final class Dua {
     static final long SAME_START_MS = 45_000;
     /** A start noticed late (the app was not running at the time) still plays within this much awake time. */
     static final long LATE_LIMIT_MS = 5 * 60_000;
-    static final long TICK_MS = 1000, SAVE_MS = 30_000, RETRY_MS = 700, RETRY_FOR_MS = 30_000, CHECK_MS = 1500;
+    static final long TICK_MS = 1000, SAVE_MS = 30_000, RETRY_MS = 700, RETRY_FOR_MS = 60_000, CHECK_MS = 1500;
     /** The dua plays at this share of full volume; the volume before it is put back afterwards. */
     static final float VOLUME = 0.30f;
 
