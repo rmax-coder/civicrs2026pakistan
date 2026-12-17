@@ -155,7 +155,10 @@ final class Media {
     };
 
     private final MediaController.Callback callback = new MediaController.Callback() {
-        @Override public void onPlaybackStateChanged(PlaybackState state) { pick(); }
+        @Override public void onPlaybackStateChanged(PlaybackState state) {
+            try { SourceGuard.onPlaybackChanged(ctx, controllers); } catch (Throwable ignored) { }
+            pick();
+        }
         @Override public void onMetadataChanged(MediaMetadata metadata) { pick(); }
         @Override public void onSessionDestroyed() {
             if (msm != null) {

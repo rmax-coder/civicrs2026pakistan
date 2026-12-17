@@ -24,6 +24,7 @@ import java.io.File;
 final class Dua {
     private Dua() { }
 
+    static final String QB_ON = "autochips.intent.action.QB_POWERON", QB_OFF = "autochips.intent.action.QB_POWEROFF";
     static final long MIN_SLEEP_MS = 60_000, MIN_GAP_MS = 10 * 60_000, START_DELAY_MS = 0;
     private static long offElapsed = -1, offUptime = -1, lastPlayed = -1;
     private static boolean bootChecked;
@@ -50,10 +51,24 @@ final class Dua {
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_SCREEN_ON);
+        f.addAction(QB_ON);    // the unit's own ignition-on signal (quick boot wake-up)
+        f.addAction(QB_OFF);   // and ignition-off
         app.registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) {
+                if (QB_ON.equals(i.getAction())) {
+                    Log.e(Ui.TAG, "ignition on");
+                    offElapsed = -1;
+                    Fuel.carStarted();
+                    playSoon(app);
+                    return;
+                }
+                if (QB_OFF.equals(i.getAction())) {
+                    Log.e(Ui.TAG, "ignition off");
+                    try { ParkNotify.carOff(app, true); } catch (Throwable t) { Log.e(Ui.TAG, "park: " + t); }
+                    return;
+                }
                 if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
-                    try { ParkNotify.carOff(app); } catch (Throwable t) { Log.e(Ui.TAG, "park: " + t); }
+                    try { ParkNotify.carOff(app, false); } catch (Throwable t) { Log.e(Ui.TAG, "park: " + t); }
                     offElapsed = SystemClock.elapsedRealtime();
                     offUptime = SystemClock.uptimeMillis();
                 } else if (offElapsed >= 0) {

@@ -25,14 +25,14 @@ final class ParkNotify {
     private static long lastSent;
 
     /** The screen went off (the car being switched off, or the screen button). */
-    static void carOff(Context ctx) {
+    static void carOff(Context ctx, boolean ignition) {
         final Context c = ctx.getApplicationContext();
         if (Cfg.parkAlert(c) != 1 || Cfg.ntfyTopic(c).isEmpty()) return;
         Nav n = Nav.get(c);
         if (!n.hasFix) return;
         Nav.State st = new Nav.State();
         n.predict(SystemClock.elapsedRealtimeNanos(), st);
-        if (st.live && st.speed * 3.6f > 5f) return;   // still driving: only the screen went off
+        if (!ignition && st.live && st.speed * 3.6f > 5f) return;   // still driving: only the screen went off
         long now = SystemClock.elapsedRealtime();
         if (lastSent != 0 && now - lastSent < 120_000) return;
         lastSent = now;
