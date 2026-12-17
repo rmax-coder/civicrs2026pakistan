@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="pk.civicplay"
-    android:versionCode="40" android:versionName="1.27.0">
+    android:versionCode="41" android:versionName="1.28.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34"/>
 
     <!-- Map tiles -->
